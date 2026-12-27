@@ -17,3 +17,30 @@ button {
   background: var(--lamp); color: var(--night); touch-action: manipulation;
 }
 button:disabled { opacity: .35; }
+
+.big { font-size: 32px; line-height: 1.25; font-weight: 700; }
+.huge { font-size: 64px; font-weight: 800; }
+progress { width: 100%; height: 24px; accent-color: var(--lamp); }
+.stats { display: flex; justify-content: space-around; gap: 16px; }
+.stats > div { flex: 1; }
+
+.stage { position: relative; height: 100%; touch-action: none; }
+.view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hud {
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; text-align: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  text-shadow: 0 2px 6px #000;
+}
+.call { flex: 1; display: flex; flex-direction: column; justify-content: center; font-size: 40px; font-weight: 800; }
+.stage[data-guard='warning'] .hud { background: rgba(180, 110, 0, .75); }
+.stage[data-guard='freeze'] .hud { background: var(--stop); }
+.stage[data-guard='warning'] .call, .stage[data-guard='freeze'] .call { font-size: min(30vw, 130px); line-height: 1; }
+.call small { font-size: 32px; }
+.bottom { display: flex; flex-direction: column; gap: 8px; }
+.hold { touch-action: none; position: relative; overflow: hidden; text-shadow: none; }
+.hold::after {
+  content: ''; position: absolute; left: 0; bottom: 0; height: 10px; width: 0; background: var(--night);
+}
+.hold.holding::after { width: 100%; transition: width var(--hold-ms) linear; }
+.over { position: absolute; inset: 0; background: var(--night); z-index: 1; }
+#app { position: relative; }
