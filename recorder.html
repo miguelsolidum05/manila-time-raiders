@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Motion recorder</title>
+    <style>
+      body { margin: 0; padding: 20px; background: #10182b; color: #fff; font: 20px/1.4 system-ui, sans-serif; }
+      h1 { font-size: 28px; margin: 0 0 16px; }
+      select, button { display: block; width: 100%; min-height: 64px; margin: 0 0 12px; font: inherit; font-size: 24px; border: 0; border-radius: 12px; touch-action: manipulation; }
+      select { padding: 0 12px; }
+      button { background: #ffb547; color: #10182b; font-weight: 700; }
+      button:disabled { opacity: .35; }
+      #status { min-height: 3em; }
+      pre { font: 20px/1.4 ui-monospace, monospace; min-height: 4.2em; }
+    </style>
+  </head>
+  <body>
+    <main id="recorder">
+      <h1>Motion recorder</h1>
+      <select id="kind" aria-label="Type of walk">
+        <option>smooth walk</option>
+        <option>fast smooth walk</option>
+        <option>stop-start walk</option>
+        <option>standing</option>
+      </select>
+      <button id="start">Start</button>
+      <button id="stop" disabled>Stop</button>
+      <p id="status" role="status">Hold the phone flat in both hands. Tap Start.</p>
+      <pre id="live"></pre>
+      <pre id="counts"></pre>
+      <button id="save" disabled>Save all recordings</button>
+    </main>
+    <script type="module" src="/src/recorder.ts"></script>
+  </body>
+</html>
