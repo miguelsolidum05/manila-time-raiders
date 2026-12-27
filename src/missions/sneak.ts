@@ -170,7 +170,7 @@ function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Round> {
     }
 
     refresh()
-    void pauseAndResume(words.holdStill(1)).then(() => (frame = requestAnimationFrame(loop)))
+    void pauseAndResume(words.holdStill(1, 2)).then(() => (frame = requestAnimationFrame(loop)))
   })
 }
 
@@ -202,6 +202,6 @@ function showResult(root: HTMLElement, rounds: Round[]): Promise<void> {
     columns.append(column)
   }
   const content = [el('h1', won ? words.won : words.lost), columns]
-  if (won) content.push(el('p', words.idea, 'big'))
+  content.push(won ? el('p', words.idea, 'big') : el('p', words.lostNext))
   return choose<void>(root, content, [[words.next, undefined]])
 }

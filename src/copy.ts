@@ -27,16 +27,17 @@ export const copy = {
     skip: 'Skip',
     sneak: {
       title: 'Sneak Past the Guards',
-      text: 'Magandang gabi, crew! It is night in Intramuros. Carry the oil lamp past the guards. Walk smoothly, and freeze when a guard calls Hinto! Tara na!',
+      text: "Magandang gabi, crew! It is night in Intramuros. Carry the oil lamp past the guards. Stand far apart. Walk, don't run. Freeze when a guard calls Hinto! Tara na!",
     },
     cannon: {
       title: 'Fort Cannon',
-      text: 'The fort crew is in training. Tilt the phone to aim, and hit the three floating barrels. Galingan ninyo!',
+      text: 'The fort crew is in training. Tilt the phone to aim, and hit three floating barrels with as few shots as you can. Stand far apart. Galingan ninyo!',
     },
   },
   map: {
     title: 'A piece of Manila is back!',
-    best: (oil: number, shots: string) => `Best lamp: ${oil} oil. Best aim: ${shots} shots per target.`,
+    thisGame: (oil: number, shots: string) => `This game: ${oil} oil, ${shots} shots per target.`,
+    best: (level: number, oil: number, shots: string) => `Best at level ${level}: ${oil} oil, ${shots} shots per target.`,
     again: 'Go again',
   },
   playtest: {
@@ -45,11 +46,12 @@ export const copy = {
     clear: 'Clear all',
   },
   sneak: {
-    holdStill: (player: number) => `Player ${player}, hold the phone flat in both hands. Stay still.`,
+    holdStill: (player: number, next: number) =>
+      `Player ${player}, hold the phone flat in both hands and stay still. Player ${next}, stand 5 big steps away.`,
     paused: 'Paused. Hold the phone flat and stay still.',
     walkTo: (player: number, next: number) => `Player ${player}: Walk to Player ${next}`,
     handOver: 'I have the lamp',
-    handOverHint: (next: number) => `Player ${next} holds this when they have the phone`,
+    handOverHint: (next: number) => `Walk, don't run. Player ${next}, press and hold this when you get the phone.`,
     stop: 'Hinto!',
     dontMove: 'Everyone freeze!',
     go: 'Go!',
@@ -64,6 +66,7 @@ export const copy = {
     won: 'The lamp is safe!',
     idea: "The lamp doesn't mind speed. It minds sudden changes in speed.",
     lost: 'The lamp went out. Try again!',
+    lostNext: 'You can try again after Fort Cannon.',
     next: 'Continue',
   },
   cannon: {
@@ -75,11 +78,14 @@ export const copy = {
     angle: (deg: number) => `${deg}°`,
     fire: 'Fire!',
     hit: 'Hit!',
+    last: (deg: number, outcome: string) => `Last: ${deg}°, ${outcome}`,
+    lastHidden: (outcome: string) => `Last shot: ${outcome}`,
+    shots: (m: number, n: number) => `${m} m: ${n} ${n === 1 ? 'shot' : 'shots'}`,
     short: (m: number) => `${m} m short`,
     long: (m: number) => `${m} m long`,
     blocked: { wall: 'Hit the wall', arch: 'Hit the arch' },
-    reload: (from: number, to: number) => `Reload! Player ${from}: walk the phone to Player ${to}.`,
-    bringBack: (player: number) => `Player ${player}: bring it back, then hold this`,
+    reload: (from: number, to: number) => `Reload! Player ${from}: walk to Player ${to}.`,
+    bringBack: (player: number) => `Player ${player}, wait 4 big steps away. Bring it back, then press and hold this.`,
     atCannon: 'At the cannon',
     hints: {
       level1: 'Too short? Try closer to 45°. Too long? Move away from it.',

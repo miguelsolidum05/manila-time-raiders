@@ -117,3 +117,37 @@ test('the idea appears after all three targets are hit', async () => {
   expect(g.result()!.targets).toHaveLength(3)
   expect(g.result()!.targets.every(t => t.shots === 1 && t.hitAngle > 0)).toBe(true)
 })
+test('the walk is not asked for until the shot has landed', async () => {
+  const g = await startCannon()
+  await g.fire(20)
+  expect(g.text()).not.toContain('Reload!')
+  await pass(2100)
+  expect(g.text()).toContain('Reload!')
+  expect(g.text()).toContain('4 big steps')
+})
+test('the angle fired stays up after the shot, and into the next try', async () => {
+  forced.targets = [346, 280, 330]
+  const g = await startCannon()
+  await g.fire(15); await pass(2100); await g.tilt(40, 500)
+  expect(g.angleShown()).toBe('15°')
+  await g.reload()
+  expect(g.text()).toContain('Last: 15°, 146 m short')
+  await g.tilt(40, 500)
+  expect(g.angleShown()).not.toBe('15°')
+})
+test('level 3 remembers how the last shot went without the number', async () => {
+  const g = await startCannon({ level: 3 })
+  await g.miss(1)
+  expect(g.text()).toContain('Last shot:')
+  expect(g.text()).not.toContain('°')
+})
+test('the turn carries on from the last game, so everyone gets to fire', async () => {
+  const g = await startCannon({ players: 3, shotsBefore: 4 })
+  expect(g.text()).toContain('Player 2: aim')
+})
+test('the result says what the numbers are', async () => {
+  forced.targets = [220, 280, 330]
+  const g = await startCannon()
+  await g.hitAll()
+  expect(g.text()).toContain('220 m: 1 shot')
+})

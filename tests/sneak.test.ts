@@ -1,6 +1,7 @@
+import { runSneak } from '../src/missions/sneak'
 import { holdButton } from '../src/ui/holdButton'
 import { setHidden } from './helpers/phone'
-import { button, pass, playSneak, startSneak, text, textAfter } from './helpers/sneak'
+import { button, pass, playSneak, root, startSneak, text, textAfter } from './helpers/sneak'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'Date'] })
@@ -91,4 +92,15 @@ test('the idea is not given away before round two', async () => {
   await g.handOver(); await g.handOver()
   expect(text()).not.toContain('sudden changes')
   expect(button('Fast but smooth')).toBeDefined()
+})
+test('the crew is told where to stand and to walk, not run', async () => {
+  document.body.innerHTML = '<main id="app"></main>'
+  void runSneak(root(), { players: 2, level: 1, rng: () => 0.5 })
+  await pass(100)
+  expect(text()).toContain('Player 2, stand 5 big steps away.')
+  await pass(3200)
+  expect(text()).toContain("Walk, don't run.")
+})
+test('a lost lamp says when the next try comes', async () => {
+  expect(await textAfter('lost')).toContain('You can try again after Fort Cannon.')
 })

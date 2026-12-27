@@ -20,6 +20,7 @@ interface Options {
   level: 1 | 2 | 3
   rng: () => number
   previous?: CannonResult
+  shotsBefore?: number // shots already taken by this crew, so the turn carries on
   makeView?: (root: HTMLElement) => CannonView
 }
 
@@ -36,24 +37,31 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
   const release = await keepAwake()
   const showAngle = o.level !== 3
 
-  const stage = el('div', '', 'stage')
-  const view = (o.makeView ?? createSimpleCannonView)(stage)
+  // A column, not layers: the scene gets the space the words and buttons leave, so neither covers the other.
+  const stage = el('div', '', 'stage cannon')
+  const scene = el('div', '', 'scene')
+  const view = (o.makeView ?? createSimpleCannonView)(scene)
   const who = el('h1')
   const distance = el('p', '', 'huge')
   const angleText = el('p', '', 'huge')
   const message = el('p', '', 'big')
-  const hint = el('p', '', 'big')
+  const hint = el('p', '', 'small')
+  const lastShot = el('p', '', 'small')
+  angleText.dataset.angle = ''
+  const numbers = el('div', '', 'numbers')
+  numbers.append(distance, angleText)
   const hud = el('div', '', 'hud')
   const middle = el('div', '', 'call')
   const bottom = el('div', '', 'bottom')
-  hud.append(who, distance, angleText, middle, bottom)
-  middle.append(message, hint)
+  hud.append(who, numbers, scene, middle, bottom)
+  middle.append(lastShot, message, hint)
   stage.append(hud)
   root.replaceChildren(stage)
 
   let buffer = createAngleBuffer(0)
   let calibrating = false
   let stopMotion = () => {}
+  let firedAngle: number | undefined // shown from the tap until the next try begins
 
   async function calibrateGrip() {
     calibrating = true
@@ -69,7 +77,7 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
     const dt = last === undefined ? 0 : Math.min(250, now - last)
     last = now
     const angle = buffer.current()
-    angleText.textContent = showAngle ? words.angle(Math.round(angle)) : ''
+    angleText.textContent = showAngle ? words.angle(firedAngle ?? Math.round(angle)) : ''
     view.draw({ angle, showAngle }, dt)
     frame = requestAnimationFrame(loop)
   })
@@ -97,30 +105,40 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
     })
   }
 
-  /** The walk to the next player and back. It keeps everyone moving and gives each shot a cost. */
-  function reload(from: number, to: number, landed: Promise<void>, report: () => void): Promise<void> {
+  /**
+   * The walk to the next player and back. It keeps everyone moving and gives each shot a cost.
+   * Nobody is asked to walk until the shot has landed, so the crew sees where it went.
+   */
+  async function reload(from: number, to: number, landed: Promise<void>, report: () => void): Promise<void> {
+    const firedAt = performance.now()
+    bottom.replaceChildren()
+    lastShot.textContent = message.textContent = ''
+    await landed
+    report()
     return new Promise(resolve => {
       const button = holdButton(words.atCannon, () => resolve())
       button.disabled = true
-      setTimeout(() => (button.disabled = false), RELOAD_MS)
+      setTimeout(() => (button.disabled = false), Math.max(0, RELOAD_MS - (performance.now() - firedAt)))
       bottom.replaceChildren(el('p', words.reload(from, to), 'big'), el('p', words.bringBack(to)), button)
-      message.textContent = ''
-      void landed.then(report)
     })
   }
 
   const result: CannonResult = { targets: [] }
   const targets = chooseTargets(o)
-  let shots = 0 // across all targets: the gunner changes after every shot
+  let shots = o.shotsBefore ?? 0 // across all targets: the gunner changes after every shot
   for (const [index, target] of targets.entries()) {
     view.setTarget(target.distance, target.obstacle)
     let attempts = 0
     let shot: Shot
+    let previousShot = ''
     do {
+      firedAngle = undefined
+      lastShot.textContent = previousShot
       const gunner = (shots % o.players) + 1
       who.textContent = words.aim(gunner)
       distance.textContent = words.distance(target.distance)
       shot = await aim(target)
+      firedAngle = shot.angle
       shots++
       attempts++
       sound.horn()
@@ -128,9 +146,11 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
 
       const report = () => {
         const s = shot
-        message.textContent = s.hit ? words.hit
+        const outcome = s.hit ? words.hit
           : s.blocked ? words.blocked[target.obstacle!.kind]
           : s.missBy > 0 ? words.long(s.missBy) : words.short(-s.missBy)
+        message.textContent = outcome
+        previousShot = showAngle ? words.last(s.angle, outcome) : words.lastHidden(outcome)
         if (s.hit) sound.win()
         else sound.splash()
       }
@@ -140,8 +160,8 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
       }
 
       const landed = view.playShot(shot)
-      const lastShot = shot.hit && index === targets.length - 1
-      if (lastShot) {
+      const finalShot = shot.hit && index === targets.length - 1
+      if (finalShot) {
         bottom.replaceChildren()
         await landed
         report()
@@ -165,7 +185,8 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
 function showResult(root: HTMLElement, result: CannonResult): Promise<void> {
   return new Promise(resolve => {
     const screen = el('section', '', 'screen')
-    const list = el('p', result.targets.map(t => `${words.distance(t.distance)}: ${t.shots}`).join('   '))
+    const list = el('div')
+    list.append(...result.targets.map(t => el('p', words.shots(t.distance, t.shots))))
     const next = el('button', words.next)
     next.addEventListener('click', () => resolve())
     screen.append(el('h1', words.won), list, el('p', words.idea, 'big'), el('p', words.note), next)

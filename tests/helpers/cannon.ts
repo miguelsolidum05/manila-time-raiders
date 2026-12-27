@@ -8,7 +8,7 @@ import { button, pass, press, root, text } from './sneak'
 export const previousHits = (hits: [number, number][]): CannonResult =>
   ({ targets: hits.map(([distance, hitAngle]) => ({ distance, shots: 1, hitAngle })) })
 
-export async function startCannon(o: { players?: number; level?: 1 | 2 | 3; previous?: CannonResult } = {}) {
+export async function startCannon(o: { players?: number; level?: 1 | 2 | 3; previous?: CannonResult; shotsBefore?: number } = {}) {
   document.body.innerHTML = '<main id="app"></main>'
   const targets: { distance: number; obstacle?: Obstacle }[] = []
   const shots: Shot[] = []
@@ -25,6 +25,7 @@ export async function startCannon(o: { players?: number; level?: 1 | 2 | 3; prev
   const game = {
     targets, shots, text,
     result: () => result,
+    angleShown: () => root().querySelector('[data-angle]')!.textContent,
     obstacles: () => targets.map(t => t.obstacle?.kind),
     async tilt(deg: number, ms = 1500) {
       for (let t = 0; t < ms; t += 100) { sendTilt(deg); await pass(100) }

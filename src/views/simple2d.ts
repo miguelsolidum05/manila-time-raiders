@@ -81,6 +81,7 @@ export function createSimpleSneakView(root: HTMLElement): SneakView {
 const SHOT_MS = 2000
 const VIEW_WIDTH_M = 430 // the farthest shot lands at 400
 const KEPT_SHOTS = 8
+const VIEW_HEIGHT_M = 240 // the arch is the tallest thing
 
 /** A side view: sea wall on the left, floating barrel at the target, past shot paths kept faded. */
 export function createSimpleCannonView(root: HTMLElement): CannonView {
@@ -106,9 +107,11 @@ export function createSimpleCannonView(root: HTMLElement): CannonView {
       }
       if (!g) return
       const { w, h } = fit()
-      const scale = w / VIEW_WIDTH_M
-      const sea = h * 0.6
-      const X = (m: number) => 12 + m * scale
+      // Fit both the farthest shot and the highest one into whatever room the scene has.
+      const scale = Math.min((w - 24) / VIEW_WIDTH_M, (h * 0.8) / VIEW_HEIGHT_M)
+      const left = (w - VIEW_WIDTH_M * scale) / 2
+      const sea = h * 0.85
+      const X = (m: number) => left + m * scale
       const Y = (m: number) => sea - m * scale
       g.fillStyle = '#10182b'
       g.fillRect(0, 0, w, h)

@@ -29,14 +29,18 @@ async function play(root: HTMLElement, store: Store) {
   if (!(await waitForSensor())) return showHelp('unsupported')
 
   let seed = Date.now()
+  let shotsBefore = 0 // so the cannon turn reaches every player across games
   for (let first = true; ; first = false) {
-    await playSession(root, store, players, makeRng(seed++), first)
+    shotsBefore += await playSession(root, store, players, makeRng(seed++), first, shotsBefore)
     await mapScreen(root, store.load())
     sound.unlock()
   }
 }
 
-async function playSession(root: HTMLElement, store: Store, players: number, rng: () => number, withStory: boolean) {
+/** Plays both missions, saves the result and returns how many cannon shots were fired. */
+async function playSession(
+  root: HTMLElement, store: Store, players: number, rng: () => number, withStory: boolean, shotsBefore: number,
+) {
   const history = store.load()
   const level = nextLevel(history)
   const previous: SessionRecord | undefined = history[history.length - 1]
@@ -45,9 +49,10 @@ async function playSession(root: HTMLElement, store: Store, players: number, rng
   if (withStory) await storyScreen(root, 'sneak')
   const sneak = await runSneak(root, { players, level, rng })
   if (withStory) await storyScreen(root, 'cannon')
-  const cannon = await runFortCannon(root, { players, level, rng, previous: previous?.cannon })
+  const cannon = await runFortCannon(root, { players, level, rng, previous: previous?.cannon, shotsBefore })
 
   store.add({ level, players, sneak, cannon, at: new Date().toISOString() })
+  return cannon.targets.reduce((sum, t) => sum + t.shots, 0)
 }
 
 const app = document.querySelector<HTMLElement>('#app')

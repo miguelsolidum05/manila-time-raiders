@@ -81,11 +81,16 @@ export function mapScreen(root: HTMLElement, history: SessionRecord[]): Promise<
     const map = el('div', '', 'map')
     const restored = mapPieces(history)
     for (let i = 0; i < 6; i++) map.append(el('div', '', i < restored ? 'piece restored' : 'piece'))
-    const bestOil = Math.max(...history.flatMap(r => r.sneak.rounds.map(x => x.oilLeft)))
-    const bestShots = Math.min(...history.map(shotsPerTarget))
+    // Levels start with different oil, so only games at the same level are compared.
+    const game = history[history.length - 1]
+    const sameLevel = history.filter(r => r.level === game.level)
+    const oil = (r: SessionRecord) => Math.max(...r.sneak.rounds.map(x => x.oilLeft))
+    const bestOil = Math.max(...sameLevel.map(oil))
+    const bestShots = Math.min(...sameLevel.map(shotsPerTarget))
     const again = el('button', copy.map.again)
     again.addEventListener('click', () => resolve())
-    show(root, el('h1', copy.map.title), map, el('p', copy.map.best(bestOil, bestShots.toFixed(1)), 'big'), again)
+    show(root, el('h1', copy.map.title), map, el('p', copy.map.thisGame(oil(game), shotsPerTarget(game).toFixed(1)), 'big'),
+      el('p', copy.map.best(game.level, bestOil, bestShots.toFixed(1))), again)
   })
 }
 

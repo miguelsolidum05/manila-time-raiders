@@ -109,3 +109,25 @@ test('the playtest page lists sessions and can clear them', () => {
   expect(root().querySelectorAll('tbody tr')).toHaveLength(0)
   expect(localStorage.getItem('mtr.v1')).toBeNull()
 })
+test('the map shows this game beside the best at the same level', async () => {
+  const better = sessions(1)[0]
+  better.level = 1
+  better.sneak.rounds[0].oilLeft = 90
+  localStorage.setItem('mtr.v1', JSON.stringify([better, { ...better, level: 3, sneak: { rounds: [{ ...better.sneak.rounds[0], oilLeft: 100 }] } }]))
+  document.body.innerHTML = '<main id="app"></main>' // reopen, so the saved games are read
+  startApp(root())
+  await finishSession({ players: 2 }) // two games saved, so this one is level 3
+  expect(text()).toContain('This game: 70 oil')
+  expect(text()).toContain('Best at level 3: 100 oil')
+})
+test('go again carries the cannon turn on', async () => {
+  await finishSession({ players: 4 })
+  button('Go again').click(); await flush()
+  expect(calls.cannon.map(c => c.shotsBefore)).toEqual([0, 6])
+})
+test('both stories say to stand apart and use few shots', async () => {
+  await tapStart(); sendMotion(0); await flush()
+  expect(text()).toContain("Walk, don't run.")
+  button('Skip').click(); await flush()
+  expect(text()).toContain('as few shots as you can')
+})
