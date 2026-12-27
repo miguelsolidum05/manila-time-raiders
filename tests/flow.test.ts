@@ -19,6 +19,7 @@ vi.mock('../src/missions/fortCannon', () => ({
 }))
 
 vi.mock('../src/views/street3d', () => ({ createStreetView: () => ({ name: 'street', draw() {}, effect() {}, dispose() {} }) }))
+vi.mock('../src/views/seaWall3d', () => ({ createSeaWallView: () => ({ setTarget() {}, draw() {}, playShot: async () => {}, dispose() {} }) }))
 
 const root = () => document.querySelector<HTMLElement>('#app')!
 const text = () => root().textContent ?? ''
@@ -135,9 +136,10 @@ test('both stories say to stand apart and use few shots', async () => {
   button('Skip').click(); await flush()
   expect(text()).toContain('as few shots as you can')
 })
-test('the lamp round is played in the 3D street', async () => {
+test('both missions are played in 3D', async () => {
   await finishSession({ players: 2 })
   const simple = document.createElement('div')
   calls.sneak[0].makeView(simple)
+  calls.cannon[0].makeView(simple)
   expect(simple.querySelector('canvas')).toBeNull() // the simple view would have added one
 })

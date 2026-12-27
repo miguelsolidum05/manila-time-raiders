@@ -40,7 +40,6 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
   // A column, not layers: the scene gets the space the words and buttons leave, so neither covers the other.
   const stage = el('div', '', 'stage cannon')
   const scene = el('div', '', 'scene')
-  const view = (o.makeView ?? createSimpleCannonView)(scene)
   const who = el('h1')
   const distance = el('p', '', 'huge')
   const angleText = el('p', '', 'huge')
@@ -57,6 +56,7 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
   middle.append(lastShot, message, hint)
   stage.append(hud)
   root.replaceChildren(stage)
+  const view = (o.makeView ?? createSimpleCannonView)(scene) // built in place, so it knows its size
 
   let buffer = createAngleBuffer(0)
   let calibrating = false

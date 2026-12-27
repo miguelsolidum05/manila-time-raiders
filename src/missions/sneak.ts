@@ -56,7 +56,8 @@ function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Round> {
     })
     const hud = el('div', '', 'hud')
     const bottom = el('div', '', 'bottom')
-    bottom.append(el('p', words.walk, 'big'), hint, handOver)
+    const walk = el('p', words.walk, 'big')
+    bottom.append(walk, hint, handOver)
     hud.append(who, stats, call, bottom)
     stage.append(hud)
     root.replaceChildren(stage)
@@ -105,6 +106,7 @@ function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Round> {
       }
       stage.dataset.guard = s.guard
       call.textContent = s.guard === 'quiet' ? note : words.stop
+      walk.hidden = note !== '' // the message takes its place, clear of the lamp
       hud.dataset.caught = note === words.caught ? 'yes' : ''
       if (s.guard === 'freeze') call.append(el('small', note === words.caught ? words.caught : words.dontMove))
     }

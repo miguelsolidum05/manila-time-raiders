@@ -126,3 +126,14 @@ test('the end of a round is seen before the next screen', async () => {
   await pass(1500)
   expect(button('Continue')).toBeDefined()
 })
+test('a short message takes the place of the walking reminder, so it never covers the lamp', async () => {
+  const g = await startSneak({ players: 2, level: 1 })
+  const reminder = [...root().querySelectorAll('p')].find(p => p.textContent === "Walk, don't run.")!
+  expect(reminder.hidden).toBe(false)
+  await pass(100, 10); await pass(300)
+  expect(text()).toContain('Oil spilled!')
+  expect(reminder.hidden).toBe(true)
+  await pass(2000)
+  expect(reminder.hidden).toBe(false)
+  expect(g.oilShown()).toBe(85)
+})

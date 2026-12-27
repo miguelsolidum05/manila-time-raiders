@@ -11,6 +11,7 @@ export { createSpeedGuard, pickView } from './pickView'
 export interface Stage {
   scene: THREE.Scene
   camera: THREE.PerspectiveCamera
+  moon: THREE.DirectionalLight
   /** Throws once the graphics context is lost, so the caller can switch to the simple view. */
   render(dtMs: number): void
   stats(): { drawCalls: number; triangles: number }
@@ -76,6 +77,7 @@ export function createStage(root: HTMLElement): Stage {
   return {
     scene,
     camera,
+    moon,
     render(dtMs) {
       if (lost) throw new Error('The graphics context was lost')
       fit()
@@ -135,7 +137,7 @@ const GRADE = {
     void main() {
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       float l = dot(c, vec3(0.299, 0.587, 0.114));
-      c += vec3(-0.012, 0.004, 0.035) * (1.0 - smoothstep(0.0, 0.45, l));
+      c += vec3(-0.03, 0.002, 0.05) * (1.0 - smoothstep(0.0, 0.45, l));
       c *= mix(vec3(1.0), vec3(1.06, 1.0, 0.92), smoothstep(0.35, 0.9, l));
       vec2 d = (vUv - 0.5) * vec2(1.0, 0.9);
       c *= 1.0 - 0.75 * smoothstep(0.18, 0.62, dot(d, d) * 1.6);

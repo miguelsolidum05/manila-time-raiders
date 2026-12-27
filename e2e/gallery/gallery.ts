@@ -1,6 +1,8 @@
 import '../../src/style.css'
 import * as THREE from 'three'
 import { copy } from '../../src/copy'
+import { fire, type Obstacle } from '../../src/core/cannon'
+import { createSeaWallView } from '../../src/views/seaWall3d'
 import { createStreetView } from '../../src/views/street3d'
 import type { SneakView } from '../../src/views/types'
 
@@ -9,6 +11,10 @@ const root = document.querySelector<HTMLElement>('#app')!
 const stageEl = document.createElement('div')
 stageEl.className = 'stage'
 root.append(stageEl)
+if (q.get('scene') === 'sea') sea()
+else street()
+
+function street() {
 const view = createStreetView(stageEl)
 if (q.has('gray')) {
   view.stage.scene.overrideMaterial = new THREE.MeshLambertMaterial({ color: 0xaaaaaa })
@@ -26,7 +32,7 @@ if (q.has('hud')) {
   stageEl.dataset.guard = state.guard
   const call = state.guard === 'quiet' ? (q.get('note') ?? '') : `${w.stop}${state.guard === 'freeze' ? `<small>${w.dontMove}</small>` : ''}`
   stageEl.insertAdjacentHTML('beforeend', `<div class="hud"><h1>${effect === 'won' || effect === 'lost' ? '' : w.walkTo(1, 2)}</h1><div class="stats"><p class="big">${w.oil(Math.round(state.oil01 * 100))}</p><p class="big">${w.seconds(31)}</p></div>
-    <div class="call">${call}</div>${effect === 'won' || effect === 'lost' ? '' : `<div class="bottom"><p class="big">${w.walk}</p><p>${w.handOverHint(2)}</p><button class="hold" ${q.has('wait') ? 'disabled' : ''}>${w.handOver}</button></div>`}</div>`)
+    <div class="call">${call}</div>${effect === 'won' || effect === 'lost' ? '' : `<div class="bottom"><p class="big" ${call ? 'hidden' : ''}>${w.walk}</p><p>${w.handOverHint(2)}</p><button class="hold" ${q.has('wait') ? 'disabled' : ''}>${w.handOver}</button></div>`}</div>`)
 }
 // Move time on without drawing, then draw the last moment only: test machines have no graphics card.
 const render = view.stage.render
@@ -37,3 +43,34 @@ if (effect) { view.effect(effect); for (let i = 0; i < Number(q.get('after') ?? 
 view.stage.render = render
 view.draw(state, 1)
 Object.assign(window, { stats: view.stage.stats(), ready: true })
+}
+
+function sea() {
+  const w = copy.cannon
+  const target = Number(q.get('target') ?? 300)
+  const kind = q.get('obstacle') as Obstacle['kind'] | null
+  const angle = Number(q.get('angle') ?? 20)
+  const shots = (q.get('shots') ?? '').split(',').filter(Boolean).map(a => fire(Number(a), target, kind ? { kind } : undefined))
+  const flying = q.get('fly') // how many ms into the last shot
+  const message = q.get('note') ?? w.tilt
+  stageEl.classList.add('cannon')
+  const buttons = q.has('fire') ? `<button class="fire">${w.fire}</button>`
+    : `<p class="big">${w.reload(1, 2)}</p><p>${w.bringBack(2)}</p><button class="hold">${w.atCannon}</button>`
+  stageEl.innerHTML = `<div class="hud"><h1>${w.aim(1)}</h1><div class="numbers"><p class="huge">${w.distance(target)}</p><p class="huge">${q.has('hide') ? '' : w.angle(angle)}</p></div>
+    <div class="scene"></div><div class="call"><p class="big">${message}</p></div><div class="bottom">${buttons}</div></div>`
+  const view = createSeaWallView(stageEl.querySelector<HTMLElement>('.scene')!)
+  if (q.has('gray')) view.stage.scene.overrideMaterial = new THREE.MeshLambertMaterial({ color: 0xaaaaaa })
+  const render = view.stage.render
+  view.stage.render = () => {}
+  view.setTarget(target, kind ? { kind } : undefined)
+  const state = { angle, showAngle: !q.has('hide') }
+  const run = (ms: number) => { for (let t = 0; t < ms; t += 25) view.draw(state, 25) }
+  run(800)
+  shots.forEach((shot, i) => {
+    void view.playShot(shot)
+    run(i === shots.length - 1 && flying ? Number(flying) : 2000 + (i === shots.length - 1 ? Number(q.get('after') ?? 300) : 3000))
+  })
+  view.stage.render = render
+  view.draw(state, 1)
+  Object.assign(window, { stats: view.stage.stats(), ready: true })
+}

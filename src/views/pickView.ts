@@ -1,5 +1,6 @@
 // Chooses between the 3D and the simple view. Kept apart from stage3d.ts so that Three.js loads only when it is needed.
-import type { SneakView } from './types'
+import type { Shot } from '../core/cannon'
+import type { CannonView, SneakView } from './types'
 
 const SLOW_FRAME_MS = 24 // about 42 frames a second
 const SLOW_FOR_MS = 3000
@@ -30,38 +31,74 @@ export function pickView<T>(make3d: () => Promise<T>, make2d: () => T): Promise<
 }
 
 type Make<V> = (root: HTMLElement) => V
+interface Drawable { draw(s: never, dtMs: number): void; dispose(): void }
 
 /**
  * A 3D view that turns into the simple one, mid-round if it must: when it cannot be built,
  * when it breaks (a lost graphics context), or when it runs too slowly.
  * It then stays simple for later rounds. The round itself lives elsewhere, so nothing is lost.
+ * onSwap tells the new view what the old one already knew.
  */
-export function withFallback(make3d: Make<SneakView>, make2d: Make<SneakView>): Make<SneakView> {
+function swappable<V extends Drawable>(make3d: Make<V>, make2d: Make<V>) {
   let simpleOnly = false
-  return root => {
-    let view: SneakView
+  return (root: HTMLElement, onSwap: (simple: V) => void = () => {}) => {
+    let view: V
+    let simple = simpleOnly
     const useSimple = () => {
-      simpleOnly = true
+      simple = simpleOnly = true
       view = make2d(root)
     }
-    if (simpleOnly) return make2d(root)
-    try { view = make3d(root) } catch { useSimple() }
+    if (simple) view = make2d(root)
+    else try { view = make3d(root) } catch { useSimple() }
     const swap = () => {
       try { view.dispose() } catch { /* it is already broken */ }
       useSimple()
+      onSwap(view)
     }
     const guard = createSpeedGuard(swap)
     return {
-      draw(s, dtMs) {
-        if (!simpleOnly) guard.frame(dtMs)
+      current: () => view,
+      draw(s: Parameters<V['draw']>[0], dtMs: number) {
+        if (!simple) guard.frame(dtMs)
         try { view.draw(s, dtMs) } catch (e) {
-          if (simpleOnly) throw e
+          if (simple) throw e
           swap()
           view.draw(s, dtMs)
         }
       },
-      effect: kind => view.effect(kind),
-      dispose: () => view.dispose(),
+    }
+  }
+}
+
+export function withFallback(make3d: Make<SneakView>, make2d: Make<SneakView>): Make<SneakView> {
+  const make = swappable(make3d, make2d)
+  return root => {
+    const { current, draw } = make(root)
+    return { draw, effect: kind => current().effect(kind), dispose: () => current().dispose() }
+  }
+}
+
+export function withCannonFallback(make3d: Make<CannonView>, make2d: Make<CannonView>): Make<CannonView> {
+  const make = swappable(make3d, make2d)
+  return root => {
+    let target: Parameters<CannonView['setTarget']> | undefined
+    let flying: { shot: Shot; done: () => void } | undefined
+    const { current, draw } = make(root, simple => {
+      if (target) simple.setTarget(...target)
+      if (flying) void simple.playShot(flying.shot).then(flying.done)
+    })
+    return {
+      draw,
+      setTarget(distance, obstacle) {
+        target = [distance, obstacle]
+        current().setTarget(distance, obstacle)
+      },
+      playShot: shot => new Promise(resolve => {
+        const done = () => { flying = undefined; resolve() }
+        flying = { shot, done }
+        void current().playShot(shot).then(done)
+      }),
+      dispose: () => current().dispose(),
     }
   }
 }

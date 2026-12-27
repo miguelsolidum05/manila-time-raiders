@@ -8,8 +8,11 @@ for (const [name, query] of Object.entries({
   'a full lamp': 'oil=1',
   'a spill with puddles': 'oil=0.4&jolt=1&spills=6&effect=jolt',
   'a guard call': 'guard=freeze',
+  'a cannon shot in the air': 'scene=sea&shots=20,31&fly=900',
+  'a shot stopped by the wall': 'scene=sea&obstacle=wall&shots=24',
+  'a hit under the arch': 'scene=sea&obstacle=arch&shots=55,24',
 })) {
-  test(`the 3D street stays within budget: ${name}`, async ({ page }) => {
+  test(`the 3D scene stays within budget: ${name}`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', e => errors.push(e.message))
     page.on('console', m => ['error', 'warning'].includes(m.type()) && !m.text().includes('GPU stall') && errors.push(m.text()))
