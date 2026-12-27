@@ -55,3 +55,55 @@ export function watchMotion(
     window.removeEventListener('deviceorientation', orientation)
   }
 }
+
+const SENSOR_TIMEOUT_MS = 2000
+const HOLD_MS = 3000
+const MOVING = 0.8 // m/s²
+const MAX_GRIP_OFFSET_DEG = 10
+const ANGLE_SMOOTHING_MS = 200
+const ANGLE_HISTORY_MS = 2000
+
+/** False when no real reading arrives: a laptop, some tablets, or blocked sensors. */
+export function waitForSensor(timeoutMs = SENSOR_TIMEOUT_MS): Promise<boolean> {
+  return new Promise(resolve => {
+    const done = (found: boolean) => { clearTimeout(timer); stop(); resolve(found) }
+    const stop = watchMotion(() => done(true), () => {})
+    const timer = setTimeout(() => done(false), timeoutMs)
+  })
+}
+
+/** Waits for 3 still seconds and takes the angle held during them as the player's zero. */
+export function calibrate(onProgress: (p: number) => void): Promise<{ offsetDeg: number }> {
+  return new Promise(resolve => {
+    let holdStart = performance.now()
+    let sum = 0, count = 0
+    const stop = watchMotion(
+      s => {
+        if (Math.hypot(s.ax, s.ay, s.az) > MOVING) { holdStart = s.t; sum = count = 0 }
+        const progress = Math.min(1, (s.t - holdStart) / HOLD_MS)
+        onProgress(progress)
+        if (progress === 1) {
+          stop()
+          resolve({ offsetDeg: Math.min(MAX_GRIP_OFFSET_DEG, count === 0 ? 0 : sum / count) })
+        }
+      },
+      (_, deg) => { sum += deg; count++ },
+    )
+  })
+}
+
+/** Smooths the tilt and remembers the last 2 seconds, so a shot can use the angle from before the tap. */
+export function createAngleBuffer(offsetDeg: number) {
+  const history: { t: number; deg: number }[] = []
+  return {
+    push(t: number, deg: number) {
+      const target = Math.min(90, Math.max(0, deg - offsetDeg))
+      const last = history.at(-1)
+      const k = last ? 1 - Math.exp(-(t - last.t) / ANGLE_SMOOTHING_MS) : 1
+      history.push({ t, deg: last ? last.deg + k * (target - last.deg) : target })
+      while (history[0].t < t - ANGLE_HISTORY_MS && history.length > 1) history.shift()
+    },
+    current: () => history.at(-1)?.deg ?? 0,
+    at: (t: number) => ([...history].reverse().find(h => h.t <= t) ?? history[0])?.deg ?? 0,
+  }
+}

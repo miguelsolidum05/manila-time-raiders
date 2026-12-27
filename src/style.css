@@ -1,0 +1,19 @@
+:root { --night: #10182b; --lamp: #ffb547; --paper: #fff6e6; --stop: #b3261e; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: var(--night); color: var(--paper); font: 20px/1.4 system-ui, sans-serif;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+}
+#app { height: 100dvh; }
+.screen {
+  height: 100%; overflow-y: auto; display: flex; flex-direction: column; justify-content: center;
+  gap: 16px; padding: 24px; text-align: center;
+}
+h1 { font-size: 32px; line-height: 1.2; margin: 0; }
+p { margin: 0; }
+button {
+  min-height: 64px; padding: 8px 20px; border: 0; border-radius: 14px; font: 700 24px system-ui, sans-serif;
+  background: var(--lamp); color: var(--night); touch-action: manipulation;
+}
+button:disabled { opacity: .35; }
