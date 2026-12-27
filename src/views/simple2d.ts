@@ -1,4 +1,5 @@
-import type { SneakView } from './types'
+import { heightAt, landingDistance, type Obstacle, type Shot } from '../core/cannon'
+import type { CannonView, SneakView } from './types'
 
 function makeCanvas(root: HTMLElement) {
   const canvas = document.createElement('canvas')
@@ -73,6 +74,104 @@ export function createSimpleSneakView(root: HTMLElement): SneakView {
     effect(kind) {
       if (kind === 'jolt' || kind === 'caught') splash = 1
     },
+    dispose: () => canvas.remove(),
+  }
+}
+
+const SHOT_MS = 2000
+const VIEW_WIDTH_M = 430 // the farthest shot lands at 400
+const KEPT_SHOTS = 8
+
+/** A side view: sea wall on the left, floating barrel at the target, past shot paths kept faded. */
+export function createSimpleCannonView(root: HTMLElement): CannonView {
+  const { canvas, g, fit } = makeCanvas(root)
+  let target = 0
+  let obstacle: Obstacle | undefined
+  let labels = true
+  const past: Shot[] = []
+  let flying: { shot: Shot; ms: number; done: () => void } | undefined
+
+  return {
+    setTarget(distance, o) { target = distance; obstacle = o },
+    draw(s, dtMs) {
+      labels = s.showAngle
+      if (flying) {
+        flying.ms += dtMs
+        if (flying.ms >= SHOT_MS) {
+          past.push(flying.shot)
+          if (past.length > KEPT_SHOTS) past.shift()
+          flying.done()
+          flying = undefined
+        }
+      }
+      if (!g) return
+      const { w, h } = fit()
+      const scale = w / VIEW_WIDTH_M
+      const sea = h * 0.6
+      const X = (m: number) => 12 + m * scale
+      const Y = (m: number) => sea - m * scale
+      g.fillStyle = '#10182b'
+      g.fillRect(0, 0, w, h)
+      g.fillStyle = '#1d3357'
+      g.fillRect(0, sea, w, h - sea)
+
+      const path = (shot: Shot, portion: number, alpha: number) => {
+        const end = (shot.blocked ? shot.landed : landingDistance(shot.angle)) * portion
+        g.beginPath()
+        for (let i = 0; i <= 40; i++) {
+          const x = (end * i) / 40
+          const y = Math.max(0, heightAt(shot.angle, x))
+          if (i === 0) g.moveTo(X(x), Y(y))
+          else g.lineTo(X(x), Y(y))
+        }
+        g.strokeStyle = `rgba(255, 246, 230, ${alpha})`
+        g.lineWidth = 3
+        g.stroke()
+        if (labels && portion === 1) {
+          const mid = landingDistance(shot.angle) / 2
+          const x = shot.blocked ? Math.min(mid, shot.landed) : mid
+          g.fillStyle = `rgba(255, 246, 230, ${alpha + 0.2})`
+          g.font = '700 16px system-ui'
+          g.fillText(`${shot.angle}°`, X(x), Y(Math.max(0, heightAt(shot.angle, x))) - 6)
+        }
+      }
+      past.forEach((shot, i) => path(shot, 1, 0.15 + (0.35 * (i + 1)) / past.length))
+
+      // floating barrel with its lantern
+      if (target) {
+        g.fillStyle = '#7a4a1e'
+        g.fillRect(X(target - 12), sea - 8, 24 * scale, 16)
+        g.fillStyle = '#ffd27a'
+        g.beginPath()
+        g.arc(X(target), sea - 18, 7, 0, Math.PI * 2)
+        g.fill()
+      }
+      if (obstacle) {
+        const x = X(target / 2)
+        g.fillStyle = '#8c8577'
+        if (obstacle.kind === 'wall') g.fillRect(x - 5, Y(100), 10, 100 * scale)
+        else g.fillRect(x - 14, Y(240), 28, 140 * scale) // the arch: open below 100 m
+      }
+
+      // cannon
+      g.save()
+      g.translate(X(0), sea - 4)
+      g.rotate((-s.angle * Math.PI) / 180)
+      g.fillStyle = '#c9c2b2'
+      g.fillRect(0, -7, 34, 14)
+      g.restore()
+
+      if (flying) {
+        const portion = flying.ms / SHOT_MS
+        path(flying.shot, portion, 0.9)
+        const x = (flying.shot.blocked ? flying.shot.landed : landingDistance(flying.shot.angle)) * portion
+        g.fillStyle = '#ffd27a'
+        g.beginPath()
+        g.arc(X(x), Y(Math.max(0, heightAt(flying.shot.angle, x))), 6, 0, Math.PI * 2)
+        g.fill()
+      }
+    },
+    playShot: shot => new Promise(done => (flying = { shot, ms: 0, done })),
     dispose: () => canvas.remove(),
   }
 }

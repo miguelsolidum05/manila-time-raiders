@@ -1,9 +1,10 @@
 import { copy } from '../copy'
 import { createJoltMeter, createLampRound, type SneakLevel } from '../core/lamp'
 import type { SneakResult } from '../core/scores'
-import { calibrate, watchMotion } from '../phone/motion'
+import { watchMotion } from '../phone/motion'
 import { keepAwake, onInterrupt, sound } from '../phone/services'
 import { holdButton } from '../ui/holdButton'
+import { holdStill } from '../ui/holdStill'
 import { el } from '../ui/screens'
 import { createSimpleSneakView } from '../views/simple2d'
 import type { SneakView } from '../views/types'
@@ -29,17 +30,6 @@ export async function runSneak(root: HTMLElement, o: Options): Promise<SneakResu
   await showResult(root, rounds)
   release()
   return { rounds }
-}
-
-/** A still 3-second hold. Also used to resume after an interruption. */
-function holdStill(root: HTMLElement, message: string): Promise<unknown> {
-  const screen = el('section', '', 'screen over')
-  const bar = el('progress')
-  bar.max = 1
-  bar.value = 0
-  screen.append(el('h1', message), bar)
-  root.append(screen)
-  return calibrate(p => (bar.value = p)).then(() => screen.remove())
 }
 
 function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Round> {
