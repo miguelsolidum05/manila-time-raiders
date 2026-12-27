@@ -1,3 +1,4 @@
+import type { SneakView } from '../../src/views/types'
 import type { SneakLevel } from '../../src/core/lamp'
 import type { SneakResult } from '../../src/core/scores'
 import { runSneak } from '../../src/missions/sneak'
@@ -23,10 +24,10 @@ export async function press(b: HTMLButtonElement, ms: number) {
   b.dispatchEvent(new Event('pointerup'))
 }
 
-export async function startSneak(o: { players: number; level: SneakLevel }) {
+export async function startSneak(o: { players: number; level: SneakLevel }, makeView?: (root: HTMLElement) => SneakView) {
   document.body.innerHTML = '<main id="app"></main>'
   let result: SneakResult | undefined
-  void runSneak(root(), { ...o, rng: () => 0.99 }).then(r => (result = r))
+  void runSneak(root(), { ...o, makeView, rng: () => 0.99 }).then(r => (result = r))
   const game = {
     finishCalibration: () => pass(3200),
     jolt: async () => { await pass(100, 10); await pass(1500) },
@@ -34,6 +35,7 @@ export async function startSneak(o: { players: number; level: SneakLevel }) {
     showPage: () => setHidden(false),
     oilShown: () => Number(root().querySelector('[data-oil]')?.getAttribute('data-oil')),
     secondsShown: () => Number(root().querySelector('[data-seconds]')?.getAttribute('data-seconds')),
+    state: () => ({ oil: game.oilShown(), seconds: game.secondsShown() }),
     async handOver() {
       await pass(3100)
       await press(button('I have the lamp')!, 700)

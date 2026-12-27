@@ -18,6 +18,8 @@ vi.mock('../src/missions/fortCannon', () => ({
   }),
 }))
 
+vi.mock('../src/views/street3d', () => ({ createStreetView: () => ({ name: 'street', draw() {}, effect() {}, dispose() {} }) }))
+
 const root = () => document.querySelector<HTMLElement>('#app')!
 const text = () => root().textContent ?? ''
 const button = (label: string) => [...root().querySelectorAll('button')].find(b => b.textContent === label)!
@@ -38,7 +40,7 @@ async function finishSession(o: { players: number }) {
   button('Skip').click(); await flush()
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] })
   stubPermissions(null)
   localStorage.clear()
@@ -46,6 +48,7 @@ beforeEach(() => {
   calls.sneak.length = calls.cannon.length = 0
   document.body.innerHTML = '<main id="app"></main>'
   startApp(root())
+  await vi.dynamicImportSettled()
 })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.body.innerHTML = '' })
 
@@ -131,4 +134,10 @@ test('both stories say to stand apart and use few shots', async () => {
   expect(text()).toContain("Don't spill the oil!")
   button('Skip').click(); await flush()
   expect(text()).toContain('as few shots as you can')
+})
+test('the lamp round is played in the 3D street', async () => {
+  await finishSession({ players: 2 })
+  const simple = document.createElement('div')
+  calls.sneak[0].makeView(simple)
+  expect(simple.querySelector('canvas')).toBeNull() // the simple view would have added one
 })

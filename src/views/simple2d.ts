@@ -4,7 +4,7 @@ import type { CannonView, SneakView } from './types'
 function makeCanvas(root: HTMLElement) {
   const canvas = document.createElement('canvas')
   canvas.className = 'view'
-  root.append(canvas)
+  root.prepend(canvas) // under the words, even when it replaces another view mid-round
   const g = canvas.getContext('2d')
   /** Matches the drawing buffer to the screen and returns the size in page pixels. */
   const fit = () => {

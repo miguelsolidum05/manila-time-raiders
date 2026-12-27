@@ -13,5 +13,8 @@ export default defineConfig({
     launchOptions: existsSync(installed) ? { executablePath: installed } : {},
     trace: 'off',
   },
-  webServer: { command: 'npm run build && npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: false },
+  webServer: [
+    { command: 'npm run build && npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: false },
+    { command: 'npx vite --port 4174 --strictPort', url: 'http://localhost:4174/e2e/gallery/', reuseExistingServer: false }, // scenes only
+  ],
 })
