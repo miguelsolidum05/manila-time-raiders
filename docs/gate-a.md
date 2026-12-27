@@ -2,7 +2,7 @@
 
 About 15 minutes, one adult, one phone. Use a clear indoor path of about 5 meters. Walk, don't run.
 
-1. Open the recorder link in **Safari** (iPhone) or **Chrome** (Android), not inside a chat app.
+1. Open https://miguelsolidum05.github.io/manila-time-raiders/recorder.html in **Safari** (iPhone) or **Chrome** (Android), not inside a chat app.
 2. Hold the phone flat in both hands, like a full bowl of soup.
 3. Pick `smooth walk`. Tap **Start** and allow motion access if asked.
 4. Stand still for one second, walk the path at a normal, even pace, stop, then tap **Stop**.
