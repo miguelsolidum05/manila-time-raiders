@@ -512,7 +512,9 @@ function addGuard(scene: THREE.Scene) {
     tint(new THREE.CylinderGeometry(0.055, 0.06, 0.3, 8).translate(-0.07, 0.14, 0).toNonIndexed(), 0xb8ab92),
     tint(new THREE.CylinderGeometry(0.055, 0.06, 0.3, 8).translate(0.07, 0.14, 0).toNonIndexed(), 0xb8ab92),
     tint(new THREE.SphereGeometry(0.1, 14, 10).translate(0, 0.8, 0).toNonIndexed(), 0x9a6a45),
-    tint(new THREE.ConeGeometry(0.22, 0.13, 18).translate(0, 0.91, 0).toNonIndexed(), 0xb08a4e),
+    // a salakot: a wide shallow dome with a small knob on top
+    tint(new THREE.SphereGeometry(0.25, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.44, 1).translate(0, 0.85, 0).toNonIndexed(), 0xb08a4e),
+    tint(new THREE.ConeGeometry(0.03, 0.09, 8).translate(0, 0.99, 0).toNonIndexed(), 0x7a5a2c),
     tint(new THREE.CapsuleGeometry(0.04, 0.24, 3, 8).rotateX(-1.1).rotateY(-0.35).translate(-0.17, 0.56, 0.12).toNonIndexed(), 0x2f3f66),
   ]), cloth)
 

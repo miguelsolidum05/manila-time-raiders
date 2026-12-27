@@ -98,6 +98,13 @@ test('Filipino is only spoken when the phone has a Filipino voice', () => {
   vi.stubGlobal('speechSynthesis', { speak, getVoices: () => [{ lang: 'fil-PH' }] })
   sound.say('Hinto!', 'fil'); expect(speak).toHaveBeenCalledOnce()
 })
+test('an Android phone that writes fil_PH still says Hinto!', () => {
+  const speak = vi.fn()
+  vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(public text: string) {} lang = ''; voice: unknown })
+  vi.stubGlobal('speechSynthesis', { speak, getVoices: () => [{ lang: 'filter' }, { lang: 'fil_PH' }] })
+  sound.say('Hinto!', 'fil')
+  expect(speak).toHaveBeenCalledWith(expect.objectContaining({ lang: 'fil-PH' }))
+})
 test('denied help names the way out', () => {
   showHelp('denied')
   expect(document.body.textContent).toContain('Open in Safari or Chrome')

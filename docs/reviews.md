@@ -19,6 +19,12 @@ Minor findings and anything still open after a review. Blocker and important fin
 | 3 | phone-tester | minor | The browser test covers a win but not a loss or a pause (the unit tests cover both). | Open |
 | 3 | art-director | minor | Leaves have no vein or color variation. | Open |
 | 3, sea wall | phone-tester | minor | On narrow phones the reload words take about a third of the screen. Nothing overlaps. | Open |
+| 4 | child-learning-safety | minor | The second reload line is 18 px, and "Reload!" drops under 32 px on short phones. | Open: watch at the playtest |
+| 4 | child-learning-safety | minor | The cannon boom could crackle at full volume; the first hold said "Gunner" without naming a player. | Fixed |
+| 4 | history-language | minor | The guard's hat looked like a plain cone, not a salakot; flat-topped shapes on the far shore looked modern. | Fixed |
+| 4 | history-language | minor | The watch post looks like a small house. A garita (old sentry box) may have looked different. | Open: ask a Manila historian |
+| 4 | phone-tester | minor | In the simple view, old angle labels can overlap each other and the wall. | Open |
+| 4 | phone-tester | minor | "Try a steeper shot." appears only after 6 misses, so a wall can take a crew several tries. | Open: watch at the playtest |
 
 ## For the owner to decide (each would change the plan). Decided at Gate B
 

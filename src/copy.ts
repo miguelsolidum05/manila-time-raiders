@@ -73,7 +73,7 @@ export const copy = {
     next: 'Continue',
   },
   cannon: {
-    holdStill: 'Gunner, hold the phone flat and stay still.',
+    holdStill: (player: number) => `Player ${player}, hold the phone flat and stay still.`,
     aim: (player: number) => `Player ${player}: aim`,
     distance: (m: number) => `${m} m`,
     call: 'Call your angle!',

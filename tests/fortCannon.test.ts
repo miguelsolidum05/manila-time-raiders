@@ -1,6 +1,7 @@
 import { setHidden } from './helpers/phone'
 import { previousHits, startCannon } from './helpers/cannon'
-import { button, pass } from './helpers/sneak'
+import { runFortCannon } from '../src/missions/fortCannon'
+import { button, pass, root, text } from './helpers/sneak'
 
 const forced = vi.hoisted(() => ({ targets: undefined as [number, number, number] | undefined }))
 vi.mock('../src/core/cannon', async importOriginal => {
@@ -150,4 +151,10 @@ test('the result says what the numbers are', async () => {
   const g = await startCannon()
   await g.hitAll()
   expect(g.text()).toContain('220 m: 1 shot')
+})
+test('the opening hold names the player who aims first', async () => {
+  document.body.innerHTML = '<main id="app"></main>'
+  void runFortCannon(root(), { players: 3, level: 1, rng: () => 0.5, shotsBefore: 5 })
+  await vi.advanceTimersByTimeAsync(100)
+  expect(text()).toContain('Player 3, hold the phone flat')
 })

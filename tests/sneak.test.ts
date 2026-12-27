@@ -53,6 +53,16 @@ test('walking through a freeze costs oil', async () => {
   await pass(9100); await pass(2000, 2)
   expect(g.oilShown()).toBe(85)
 })
+test('a crew that was caught but still won is not told that nothing spilled', async () => {
+  const g = await startSneak({ players: 2, level: 2 })
+  await pass(9100); await pass(2000, 2) // caught
+  await pass(1200)
+  await g.handOver(); await g.handOver(); await pass(1500)
+  expect(text()).toContain('The lamp is safe!')
+  expect(text()).toContain('85')
+  expect(text()).not.toContain('No jolts!')
+  expect(text()).not.toContain('sudden')
+})
 test('an interruption recalibrates and keeps the oil and time', async () => {
   const g = await startSneak({ players: 2, level: 1 })
   await g.jolt()

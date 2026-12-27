@@ -249,8 +249,7 @@ function addSky(scene: THREE.Scene) {
   // The far shore, painted soft to look out of focus, with a few lamps
   const shore = paint('shore', (u, v) => {
     const hill = 0.3 + 0.16 * Math.sin(u * 7) + 0.1 * Math.sin(u * 17 + 2) + 0.05 * Math.sin(u * 41)
-    const tower = Math.abs(u - 0.62) < 0.012 ? 0.82 : Math.abs(u - 0.655) < 0.03 ? 0.58 : 0
-    return THREE.MathUtils.smoothstep(Math.max(hill, tower) - v, -0.05, 0.05)
+    return THREE.MathUtils.smoothstep(hill - v, -0.05, 0.05)
   }, false, 512, 64)
   shore.wrapT = THREE.ClampToEdgeWrapping
   const land = mesh(scene, new THREE.PlaneGeometry(170, 7), new THREE.MeshBasicMaterial({ color: 0x080f24, alphaMap: shore, transparent: true, depthWrite: false, fog: false }))

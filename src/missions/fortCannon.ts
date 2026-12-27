@@ -61,13 +61,15 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
 
   let buffer = createAngleBuffer(0)
   let calibrating = false
+  let shots = o.shotsBefore ?? 0 // across all targets: the gunner changes after every shot
+  let gunner = (shots % o.players) + 1
   let stopMotion = () => {}
   let firedAngle: number | undefined // shown from the tap until the next try begins
 
   async function calibrateGrip() {
     calibrating = true
     stopMotion()
-    const { offsetDeg } = await holdStill(root, words.holdStill)
+    const { offsetDeg } = await holdStill(root, words.holdStill(gunner))
     buffer = createAngleBuffer(offsetDeg)
     stopMotion = watchMotion(() => {}, (t, deg) => buffer.push(t, deg))
     calibrating = false
@@ -126,7 +128,6 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
 
   const result: CannonResult = { targets: [] }
   const targets = chooseTargets(o)
-  let shots = o.shotsBefore ?? 0 // across all targets: the gunner changes after every shot
   for (const [index, target] of targets.entries()) {
     view.setTarget(target.distance, target.obstacle)
     let attempts = 0
@@ -135,7 +136,7 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
     do {
       firedAngle = undefined
       lastShot.textContent = previousShot
-      const gunner = (shots % o.players) + 1
+      gunner = (shots % o.players) + 1
       who.textContent = words.aim(gunner)
       distance.textContent = words.distance(target.distance)
       shot = await aim(target)

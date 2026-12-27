@@ -94,8 +94,8 @@ export const sound = {
     noise(700, 200, 0, 0.09, 0.3)
   },
   cannon() {
-    noise(1800, 70, 0, 1.1, 0.8)
-    tone('sine', 120, 32, 0, 0.7, 0.7)
+    noise(1800, 70, 0, 1.1, 0.5) // the two together stay below full volume, so the boom never crackles
+    tone('sine', 120, 32, 0, 0.7, 0.4)
   },
   /** Wood breaks, then a bright bell. */
   hit() {
@@ -121,10 +121,10 @@ export const sound = {
     if (typeof speechSynthesis === 'undefined') return
     const u = new SpeechSynthesisUtterance(text)
     if (lang === 'fil') {
-      const voice = speechSynthesis.getVoices().find(v => /^(fil|tl)\b/i.test(v.lang))
+      const voice = speechSynthesis.getVoices().find(v => /^(fil|tl)(?![a-z])/i.test(v.lang))
       if (!voice) return
       u.voice = voice
-      u.lang = voice.lang
+      u.lang = voice.lang.replace('_', '-') // some Android phones write fil_PH
     } else {
       u.lang = 'en-US'
     }

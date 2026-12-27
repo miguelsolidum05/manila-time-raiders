@@ -14,6 +14,7 @@ const words = copy.sneak
 const ENDING_MS = 1200 // long enough to see the lamp win or go out
 type Plan = SneakResult['rounds'][number]['plan']
 type Round = SneakResult['rounds'][number]
+type Played = Round & { caught: number } // caught is only for the result screen, so it is not saved
 
 interface Options {
   players: number
@@ -24,17 +25,17 @@ interface Options {
 
 export async function runSneak(root: HTMLElement, o: Options): Promise<SneakResult> {
   const release = await keepAwake()
-  const rounds: Round[] = [await playRound(root, o, 'none')]
+  const rounds: Played[] = [await playRound(root, o, 'none')]
   if (o.level === 1) {
     const plan = await pickPlan(root, rounds[0])
     rounds.push(await playRound(root, o, plan))
   }
   await showResult(root, rounds)
   release()
-  return { rounds }
+  return { rounds: rounds.map(({ caught: _, ...round }) => round) }
 }
 
-function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Round> {
+function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Played> {
   return new Promise(resolve => {
     const round = createLampRound(o)
     const meter = createJoltMeter()
@@ -171,7 +172,7 @@ function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Round> {
       cancelAnimationFrame(frame)
       stopMotion()
       stopInterrupt()
-      const result: Round = { plan, oilLeft: Math.ceil(s.oil), jolts: s.jolts, won: s.status === 'won' }
+      const result: Played = { caught: s.caught, plan, oilLeft: Math.ceil(s.oil), jolts: s.jolts, won: s.status === 'won' }
       view.effect(result.won ? 'won' : 'lost')
       stage.dataset.guard = 'quiet'
       if (result.won) sound.win()
@@ -223,7 +224,7 @@ function pickPlan(root: HTMLElement, first: Round): Promise<Plan> {
   return choose<Plan>(root, content, (['fast-smooth', 'stop-start'] as const).map(p => [words.plans[p], p]))
 }
 
-function showResult(root: HTMLElement, rounds: Round[]): Promise<void> {
+function showResult(root: HTMLElement, rounds: Played[]): Promise<void> {
   const final = rounds[rounds.length - 1]
   const won = final.won
   const columns = el('div', '', 'stats')
@@ -236,6 +237,9 @@ function showResult(root: HTMLElement, rounds: Round[]): Promise<void> {
   const content = [el('h1', endText(final)), columns]
   // The idea explains a spill, so it needs one to explain.
   const spilled = rounds.some(r => r.jolts > 0)
-  content.push(won ? el('p', spilled ? words.idea : words.noJolts, 'big') : el('p', words.lostNext))
+  // Being caught spills oil too, but not by a jolt, so then neither line would be true.
+  if (!won) content.push(el('p', words.lostNext))
+  else if (spilled) content.push(el('p', words.idea, 'big'))
+  else if (!rounds.some(r => r.caught > 0)) content.push(el('p', words.noJolts, 'big'))
   return choose<void>(root, content, [[words.next, undefined]])
 }
