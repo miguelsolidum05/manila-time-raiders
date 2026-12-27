@@ -1,5 +1,7 @@
 # Gate B: play it on your phone
 
+**Passed.** The owner reported tests 1 to 5 as a pass and approved the 3D work.
+
 Link: https://miguelsolidum05.github.io/manila-time-raiders/
 
 Use Safari on iPhone or Chrome on Android (not a chat app's browser). Turn silent mode off and the volume up. Clear a 5 meter indoor path. You need 2 people, or play both parts yourself.

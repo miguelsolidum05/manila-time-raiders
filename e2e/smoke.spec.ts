@@ -56,7 +56,7 @@ test('one full session reaches the map with no errors and no outside requests', 
       await page.getByRole('button', { name: 'Slow with stops and starts' }).click()
     }
   }
-  await expect(page.getByText('sudden changes')).toBeVisible()
+  await expect(page.getByText('No jolts!')).toBeVisible()
   await shot('07-lamp-result')
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByRole('button', { name: 'Skip' }).click()

@@ -18,6 +18,16 @@ const throwingStorage = () => {
 test('levels go 1, 2, 3, then stay at 3', () => {
   expect([0, 1, 2, 5].map(n => nextLevel(sessions(n)))).toEqual([1, 2, 3, 3])
 })
+test('a lost lamp repeats the level', () => {
+  const lost = sessions(1)[0]
+  lost.sneak.rounds[0].won = false
+  expect(nextLevel([lost])).toBe(1)
+  expect(nextLevel([...sessions(1), lost])).toBe(2)
+  // level 1 has two rounds: the last one decides
+  const second = sessions(1)[0]
+  second.sneak.rounds.unshift({ plan: 'none', oilLeft: 0, jolts: 7, won: false })
+  expect(nextLevel([second])).toBe(2)
+})
 test('each session restores one of six map pieces', () => {
   expect([0, 1, 6, 9].map(n => mapPieces(sessions(n)))).toEqual([0, 1, 6, 6])
 })

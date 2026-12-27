@@ -16,11 +16,11 @@ Minor findings and anything still open after a review. Blocker and important fin
 | 2 | child-learning-safety | minor | With 3 or more players, only Player 2 is told to stand apart before the first carry (both stories also say it). | Open |
 | 2 | game-designer | minor | On a very small phone the map's "Go again" needs a short scroll. | Open |
 
-## For the owner to decide (each would change the plan)
+## For the owner to decide (each would change the plan). Decided at Gate B
 
-| Review | Finding | Options |
+| Review | Finding | Decision |
 | --- | --- | --- |
-| 2 | The lamp idea is shown after a win even if no oil was spilled, so the crew may have seen nothing to explain. | Keep, or show it only after some round spilled oil |
-| 2 | The cannon idea ("a low shot and a high shot...") is shown even if only low shots were used (levels 1 and 3). | Keep, or show it only after level 2 |
-| 2 | The level counts games saved on the phone, so a crew that loses still moves up, and a new crew starts where the last one left off. | Keep (clear scores at #playtest before each group), or move up only after a win |
-| 2 | Running barely spills oil, because up-and-down bounce is almost ignored. "Walk, don't run" is now shown in the story and while carrying. | Keep and watch at the playtest, or record running and add a rule |
+| 2 | The lamp idea is shown after a win even if no oil was spilled, so the crew may have seen nothing to explain. | Changed: shown only after a jolt |
+| 2 | The cannon idea ("a low shot and a high shot...") is shown even if only low shots were used (levels 1 and 3). | Kept until kids have been watched |
+| 2 | The level counts games saved on the phone, so a crew that loses still moves up, and a new crew starts where the last one left off. | Changed: move up only after a win. Clear scores at #playtest before each new group |
+| 2 | Running barely spills oil, because up-and-down bounce is almost ignored. "Walk, don't run" is now shown in the story and while carrying. | Kept, watch at the playtest |

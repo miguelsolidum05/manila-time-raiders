@@ -85,7 +85,12 @@ test('the idea appears only after a win', async () => {
   const lost = await textAfter('lost')
   expect(lost).toContain('The lamp went out. Try again!')
   expect(lost).not.toContain('sudden changes')
-  expect(await textAfter('won')).toContain("The lamp doesn't mind speed. It minds sudden changes in speed.")
+  expect(await textAfter('won', true)).toContain("The lamp doesn't mind speed. It minds sudden changes in speed.")
+})
+test('a crew that never jolted the lamp is asked to try it, not told', async () => {
+  const text = await textAfter('won')
+  expect(text).not.toContain('sudden changes')
+  expect(text).toContain('Next time, try one sudden stop.')
 })
 test('the idea is not given away before round two', async () => {
   const g = await startSneak({ players: 2, level: 1 })

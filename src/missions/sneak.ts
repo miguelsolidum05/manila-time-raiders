@@ -202,6 +202,8 @@ function showResult(root: HTMLElement, rounds: Round[]): Promise<void> {
     columns.append(column)
   }
   const content = [el('h1', won ? words.won : words.lost), columns]
-  content.push(won ? el('p', words.idea, 'big') : el('p', words.lostNext))
+  // The idea explains a spill, so it needs one to explain.
+  const spilled = rounds.some(r => r.jolts > 0)
+  content.push(won ? el('p', spilled ? words.idea : words.noJolts, 'big') : el('p', words.lostNext))
   return choose<void>(root, content, [[words.next, undefined]])
 }

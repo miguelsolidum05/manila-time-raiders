@@ -5,8 +5,10 @@ export { createStore } from './scores'
 
 const MAP_PIECES = 6
 
+/** A crew moves up only by keeping the lamp alight. Level 1 has two rounds, and the last one decides. */
 export function nextLevel(history: SessionRecord[]): 1 | 2 | 3 {
-  return Math.min(history.length + 1, 3) as 1 | 2 | 3
+  const wins = history.filter(r => r.sneak.rounds[r.sneak.rounds.length - 1]?.won).length
+  return Math.min(wins + 1, 3) as 1 | 2 | 3
 }
 
 export function mapPieces(history: SessionRecord[]): number {

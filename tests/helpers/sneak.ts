@@ -47,15 +47,16 @@ export async function startSneak(o: { players: number; level: SneakLevel }) {
 type Game = Awaited<ReturnType<typeof startSneak>>
 
 /** Plays one round to the end: everyone carries the lamp, or nobody moves until time is up. */
-async function playRound(game: Game, players: number, end: 'won' | 'lost') {
+async function playRound(game: Game, players: number, end: 'won' | 'lost', jolt = false) {
+  if (jolt) await game.jolt()
   if (end === 'won') for (let i = 0; i < players; i++) await game.handOver()
   else await pass(players * 20_000 + 500)
 }
 
-export async function playSneak(o: { players: number; level: SneakLevel; plan?: 'fast-smooth' | 'stop-start'; end?: 'won' | 'lost' }) {
+export async function playSneak(o: { players: number; level: SneakLevel; plan?: 'fast-smooth' | 'stop-start'; end?: 'won' | 'lost'; jolt?: boolean }) {
   const end = o.end ?? 'won'
   const game = await startSneak(o)
-  await playRound(game, o.players, end)
+  await playRound(game, o.players, end, o.jolt)
   if (o.level === 1) {
     button(o.plan === 'stop-start' ? 'Slow with stops and starts' : 'Fast but smooth')!.click()
     await game.finishCalibration()
@@ -67,4 +68,4 @@ export async function playSneak(o: { players: number; level: SneakLevel; plan?: 
   return Object.assign(game.result()!, { finalText })
 }
 
-export const textAfter = async (end: 'won' | 'lost') => (await playSneak({ players: 2, level: 1, end })).finalText
+export const textAfter = async (end: 'won' | 'lost', jolt = false) => (await playSneak({ players: 2, level: 1, end, jolt })).finalText

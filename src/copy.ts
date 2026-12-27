@@ -65,6 +65,7 @@ export const copy = {
     result: 'Oil left',
     won: 'The lamp is safe!',
     idea: "The lamp doesn't mind speed. It minds sudden changes in speed.",
+    noJolts: 'No jolts! Next time, try one sudden stop. What happens to the oil?',
     lost: 'The lamp went out. Try again!',
     lostNext: 'You can try again after Fort Cannon.',
     next: 'Continue',
