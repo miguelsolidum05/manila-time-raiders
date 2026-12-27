@@ -8,32 +8,39 @@ export interface JoltTuning { tauMs: number; threshold: number; rearm: number; g
 export const DEFAULT_TUNING: JoltTuning = { tauMs: 450, threshold: 0.85, rearm: 0.5, gapMs: 400, verticalWeight: 0.1 }
 
 const MAX_STEP_MS = 100 // a gap (screen off, app switch) must not turn one reading into a jolt
+const MOVING_SMOOTHING_MS = 300
 
 /**
  * Smooths each axis over time, then measures how hard the lamp is being pushed.
  * Up and down counts for little, so ordinary footsteps do not spill oil.
+ *
+ * level and jolt answer "was that sudden?". moving answers "is the player moving at all?",
+ * footsteps included, which is what a guard's freeze needs.
  */
 export function createJoltMeter(t: JoltTuning = DEFAULT_TUNING) {
   let x = 0, y = 0, z = 0
+  let moving = 0
   let lastT: number | undefined
   let lastJolt = -Infinity
   let armed = true
   return {
-    push(s: MotionSample): { level: number; jolt: boolean } {
+    push(s: MotionSample): { level: number; jolt: boolean; moving: number } {
       const dt = lastT === undefined ? 0 : Math.min(MAX_STEP_MS, Math.max(0, s.t - lastT))
       lastT = s.t
       const k = 1 - Math.exp(-dt / t.tauMs)
       x += k * (s.ax - x)
       y += k * (s.ay - y)
       z += k * (s.az - z)
+      moving += (1 - Math.exp(-dt / MOVING_SMOOTHING_MS)) * (Math.hypot(s.ax, s.ay, s.az) - moving)
       const level = Math.hypot(x, y, t.verticalWeight * z)
       if (level < t.rearm) armed = true
       const jolt = armed && level >= t.threshold && s.t - lastJolt >= t.gapMs
       if (jolt) { armed = false; lastJolt = s.t }
-      return { level, jolt }
+      return { level, jolt, moving }
     },
     reset() {
       x = y = z = 0
+      moving = 0
       lastT = undefined
       lastJolt = -Infinity
       armed = true
@@ -57,7 +64,7 @@ const LEVELS = {
 } as const
 
 const SPILL = 15
-const FREEZE_MOVING_LEVEL = 0.8
+const FREEZE_MOVING = 1.2 // m/s², from the Gate A walks: walking is above it, standing below
 const WARNING_MS = 1000
 const FREEZE_MS = 2000
 const CALL_MIN_MS = 5000
@@ -107,11 +114,11 @@ export function createLampRound(o: { players: number; level: SneakLevel; rng: ()
       }
     },
 
-    motion(r: { level: number; jolt: boolean }) {
+    motion(r: { level: number; jolt: boolean; moving: number }) {
       if (s.status !== 'playing' || joltFreeMs > 0) return
       if (s.guard === 'warning') return // stopping suddenly for the guard is free
       if (s.guard === 'freeze') {
-        if (!caughtThisFreeze && r.level >= FREEZE_MOVING_LEVEL) {
+        if (!caughtThisFreeze && r.moving >= FREEZE_MOVING) {
           caughtThisFreeze = true
           s.caught++
           spill()
@@ -123,12 +130,12 @@ export function createLampRound(o: { players: number; level: SneakLevel; rng: ()
     },
 
     handOver(): boolean {
-      if (s.status !== 'playing' || carryMs < HANDOVER_MIN_CARRY_MS) return false
+      // Refused during a guard call, or the button would be a way out of freezing.
+      if (s.status !== 'playing' || s.guard !== 'quiet' || carryMs < HANDOVER_MIN_CARRY_MS) return false
       s.carried++
       carryMs = 0
       joltFreeMs = AFTER_HANDOVER_JOLT_FREE_MS
       if (rules.guards) {
-        if (s.guard !== 'quiet') { s.guard = 'quiet'; guardMs = nextCall() }
         guardMs = Math.max(guardMs, AFTER_HANDOVER_GUARD_FREE_MS)
       }
       if (s.carried === s.players) s.status = 'won'

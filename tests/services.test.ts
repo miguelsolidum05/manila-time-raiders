@@ -21,6 +21,15 @@ test('moving restarts the 3-second hold', async () => {
 test('a still phone calibrates in 3 seconds', async () => {
   expect(await calibrationTime([still(4000)])).toBe(3000)
 })
+test('a gap in readings, like a phone call, restarts the hold', async () => {
+  let done = false
+  void calibrate(() => {}).then(() => (done = true))
+  vi.advanceTimersByTime(100); sendMotion(0)
+  vi.advanceTimersByTime(10_000); sendMotion(0)
+  await Promise.resolve(); expect(done).toBe(false)
+  for (let t = 0; t < 3000; t += 100) { vi.advanceTimersByTime(100); sendMotion(0) }
+  await Promise.resolve(); expect(done).toBe(true)
+})
 test('calibration reports its progress from 0 to 1', () => {
   const seen: number[] = []
   void calibrate(p => seen.push(p))

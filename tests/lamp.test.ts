@@ -43,7 +43,7 @@ test('a reset meter forgets the last movement', () => {
   const meter = createJoltMeter()
   for (let t = 0; t <= 2000; t += 16) meter.push({ t, ax: 3, ay: 0, az: 0 })
   meter.reset()
-  expect(meter.push({ t: 9000, ax: 0, ay: 0, az: 0 })).toEqual({ level: 0, jolt: false })
+  expect(meter.push({ t: 9000, ax: 0, ay: 0, az: 0 })).toEqual({ level: 0, jolt: false, moving: 0 })
 })
 test('a long gap in readings does not invent a jolt', () => {
   const meter = createJoltMeter()
@@ -52,15 +52,17 @@ test('a long gap in readings does not invent a jolt', () => {
 })
 test('one bump never ends a round', () => {
   const r = round({ players: 2, level: 3 })
-  r.motion({ level: 9, jolt: true })
+  r.motion({ level: 9, jolt: true, moving: 9 })
   expect(r.state()).toMatchObject({ oil: 45, startOil: 60, status: 'playing', jolts: 1 })
 })
 test('stopping for the guard is free, moving in the freeze costs 15 once', () => {
   const r = roundInGuard('warning')
-  r.motion({ level: 3, jolt: true })
+  r.motion({ level: 3, jolt: true, moving: 3 })
   expect(r.state().oil).toBe(100)
   r.tick(1000)
-  r.motion({ level: 0.9, jolt: false }); r.motion({ level: 0.9, jolt: false })
+  r.motion({ level: 0.2, jolt: false, moving: 0.3 }) // standing still, hands not perfectly steady
+  expect(r.state().oil).toBe(100)
+  r.motion({ level: 0.4, jolt: false, moving: 1.5 }); r.motion({ level: 0.4, jolt: false, moving: 1.5 })
   expect(r.state()).toMatchObject({ guard: 'freeze', oil: 85, caught: 1 })
 })
 test('the guard warns for 1 second, freezes for 2, then comes back after 5 to 9 seconds', () => {
@@ -83,8 +85,8 @@ test('a handover is refused in the first 3 seconds', () => {
 test('jolts are ignored for 2 seconds after a handover', () => {
   const r = round({ players: 3, level: 1 })
   r.tick(3000); r.handOver()
-  r.tick(1999); r.motion({ level: 3, jolt: true }); expect(r.state().oil).toBe(100)
-  r.tick(1); r.motion({ level: 3, jolt: true }); expect(r.state().oil).toBe(85)
+  r.tick(1999); r.motion({ level: 3, jolt: true, moving: 3 }); expect(r.state().oil).toBe(100)
+  r.tick(1); r.motion({ level: 3, jolt: true, moving: 3 }); expect(r.state().oil).toBe(85)
 })
 test('no guard calls for 3 seconds after a handover', () => {
   const r = round({ players: 3, level: 2 })
@@ -107,14 +109,14 @@ test('level 3 gives 14 seconds a player', () => {
 })
 test('the lamp goes out when the oil is gone, and stays out', () => {
   const r = round({ players: 2, level: 3 })
-  for (let i = 0; i < 6; i++) r.motion({ level: 3, jolt: true })
+  for (let i = 0; i < 6; i++) r.motion({ level: 3, jolt: true, moving: 3 })
   r.tick(5000)
   expect(r.handOver()).toBe(false)
   expect(r.state()).toMatchObject({ status: 'lost', oil: 0, jolts: 4 })
 })
 test('pausing keeps oil and time', () => {
   const r = round({ players: 2, level: 1 })
-  r.tick(1000); r.pause(); r.tick(60000); r.motion({ level: 3, jolt: true })
+  r.tick(1000); r.pause(); r.tick(60000); r.motion({ level: 3, jolt: true, moving: 3 })
   expect(r.state()).toMatchObject({ status: 'paused', msLeft: 39000, oil: 100 })
   r.resume()
   expect(r.state().status).toBe('playing')
@@ -131,4 +133,33 @@ test('real walks from Gate A', () => {
   expect(smoothWalks.length).toBeGreaterThanOrEqual(10)
   expect(share(smoothWalks, w => joltsIn(w) > 0)).toBeLessThanOrEqual(0.1)
   expect(share(jerky, w => joltsIn(w) > 0)).toBeGreaterThanOrEqual(0.8)
+})
+test('the handover button cannot be used to cancel a guard call', () => {
+  const r = round({ players: 3, level: 2 })
+  r.tick(5000); expect(r.state().guard).toBe('warning')
+  expect(r.handOver()).toBe(false)
+  r.tick(1000); expect(r.handOver()).toBe(false)
+  expect(r.state()).toMatchObject({ guard: 'freeze', carried: 0 })
+  r.tick(2000); expect(r.handOver()).toBe(true)
+})
+/** Share of 2-second freezes, one starting every half second, in which this walk would be caught. */
+function caughtInFreeze(recordings: MotionSample[][]) {
+  let caught = 0, windows = 0
+  for (const samples of recordings) {
+    const meter = createJoltMeter()
+    const readings = samples.map(s => ({ t: s.t, ...meter.push(s) }))
+    for (let from = samples[0].t + 1000; from + 2000 <= samples[samples.length - 1].t; from += 500) {
+      const r = round({ players: 2, level: 2 })
+      r.tick(6000) // into the freeze
+      readings.filter(x => x.t >= from && x.t < from + 2000).forEach(x => r.motion(x))
+      caught += r.state().caught
+      windows++
+    }
+  }
+  return caught / windows
+}
+test('walking through a freeze is caught, standing still is not (Gate A walks)', () => {
+  expect(caughtInFreeze(walks('smooth walk'))).toBeGreaterThanOrEqual(0.9)
+  expect(caughtInFreeze(walks('fast smooth walk', 'stop-start walk'))).toBeGreaterThanOrEqual(0.9)
+  expect(caughtInFreeze(walks('standing'))).toBeLessThanOrEqual(0.1)
 })

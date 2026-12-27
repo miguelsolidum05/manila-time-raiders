@@ -59,6 +59,7 @@ export function watchMotion(
 const SENSOR_TIMEOUT_MS = 2000
 const HOLD_MS = 3000
 const MOVING = 0.8 // m/s²
+const MAX_GAP_MS = 500 // longer means the phone was away: screen off, a call
 const MAX_GRIP_OFFSET_DEG = 10
 const ANGLE_SMOOTHING_MS = 200
 const ANGLE_HISTORY_MS = 2000
@@ -76,10 +77,12 @@ export function waitForSensor(timeoutMs = SENSOR_TIMEOUT_MS): Promise<boolean> {
 export function calibrate(onProgress: (p: number) => void): Promise<{ offsetDeg: number }> {
   return new Promise(resolve => {
     let holdStart = performance.now()
+    let lastT = holdStart
     let sum = 0, count = 0
     const stop = watchMotion(
       s => {
-        if (Math.hypot(s.ax, s.ay, s.az) > MOVING) { holdStart = s.t; sum = count = 0 }
+        if (s.t - lastT > MAX_GAP_MS || Math.hypot(s.ax, s.ay, s.az) > MOVING) { holdStart = s.t; sum = count = 0 }
+        lastT = s.t
         const progress = Math.min(1, (s.t - holdStart) / HOLD_MS)
         onProgress(progress)
         if (progress === 1) {
