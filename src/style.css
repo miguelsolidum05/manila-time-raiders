@@ -17,7 +17,7 @@ button {
   min-height: 64px; padding: 8px 20px; border: 0; border-radius: 14px; font: 700 24px system-ui, sans-serif;
   background: var(--lamp); color: var(--night); touch-action: manipulation;
 }
-button:disabled { opacity: .35; }
+button:disabled { background: #38425f; color: #cdd5ea; }
 
 .big { font-size: 32px; line-height: 1.25; font-weight: 700; }
 .huge { font-size: 64px; font-weight: 800; }
@@ -71,8 +71,11 @@ th, td { border: 1px solid #4a5a80; padding: 4px; }
 .cannon .bottom p:not(.big) { font-size: 18px; }
 .cannon .fire { min-height: clamp(96px, 20vh, 200px); margin: 0 24px; }
 
-/* The 3D street stays visible: during a guard call the lights go out and a lantern sweeps it, above the words. */
+/* The 3D street stays visible: during a guard call the lights go out and a lantern sweeps it.
+   The words sit below the lamp, so the crew can still see their oil. */
 .stage[data-view='3d'] .call { justify-content: flex-end; }
-.stage[data-view='3d'][data-guard='warning'] .hud { background: linear-gradient(rgba(150, 88, 0, 0) 40%, #965800 50%); box-shadow: inset 0 0 0 12px #965800; }
-.stage[data-view='3d'][data-guard='freeze'] .hud { background: linear-gradient(rgba(179, 38, 30, 0) 40%, var(--stop) 50%); box-shadow: inset 0 0 0 12px var(--stop); }
-.stage[data-view='3d']:not([data-guard='quiet']) .call { padding-bottom: 4vh; }
+.stage[data-view='3d'][data-guard='warning'] { --panel: #965800; }
+.stage[data-view='3d'][data-guard='freeze'] { --panel: var(--stop); }
+.stage[data-view='3d']:not([data-guard='quiet']) .hud { background: linear-gradient(transparent 60%, var(--panel) 69%); box-shadow: inset 0 0 0 14px var(--panel); }
+.stage[data-view='3d']:not([data-guard='quiet']) .call { font-size: min(30vw, 130px, 19vh); padding-bottom: 6px; }
+.stage[data-view='3d']:not([data-guard='quiet']) .bottom { display: none; }

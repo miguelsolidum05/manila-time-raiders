@@ -7,6 +7,8 @@ import { createStage, materials, paint, NIGHT, type Stage } from './stage3d'
 const JAR_BOTTOM = 0.2, JAR_HEIGHT = 1.0
 const FLAME_Y = 1.62
 const DROPS = 26
+const SPARKS = 40
+const UP = new THREE.Vector3(0, 1, 0)
 const rngFor = (seed: number) => makeRng(seed)
 
 type Place = [x: number, y: number, z: number]
@@ -31,6 +33,7 @@ function buildStreet(stage: Stage): SneakView & { stage: Stage } {
   const mist = addMist(scene)
   const puddles = addPuddles(scene)
   const drops = addDrops(scene)
+  const sparks = addSparks(scene)
 
   let time = 0
   let slosh = 0      // how far the oil swings
@@ -38,6 +41,7 @@ function buildStreet(stage: Stage): SneakView & { stage: Stage } {
   let lean = 0       // the flame lags behind the hand
   let alarm = 0      // 0 quiet, 1 the street is dark and the lantern is out
   let flare = 0      // a short brightening: a handover or a win
+  let win = 0        // every window lights up
   let shownOil = -1
   let spills = 0
 
@@ -56,11 +60,15 @@ function buildStreet(stage: Stage): SneakView & { stage: Stage } {
     alarm += ((s.guard === 'quiet' ? 0 : 1) - alarm) * ease(s.guard === 'quiet' ? 2.5 : 9)
 
     lamp.oil(shownOil, slosh, phase)
-    lamp.flame(s.oil01 <= 0 ? 0 : (0.72 + 0.28 * shownOil) * (1 + flare * 0.6), lean, time)
-    windows.emissiveIntensity = THREE.MathUtils.lerp(1.15 + 0.08 * Math.sin(time * 1.3), 0.015, alarm)
+    // The flame shrinks as the oil goes, and fastest near the end, so the danger shows without reading the number.
+    const strength = 0.22 + 0.78 * THREE.MathUtils.smoothstep(shownOil, -0.05, 0.7)
+    lamp.flame(s.oil01 <= 0 ? 0 : strength * (1 + flare * 0.6), lean, time)
+    windows.emissiveIntensity = THREE.MathUtils.lerp(1.15 + 0.08 * Math.sin(time * 1.3), 0.015, alarm) * (1 + win * 1.1)
     guard(alarm, time)
     mist(time)
     drops.step(dt)
+    sparks.step(dt)
+    win *= Math.exp(-dt * 0.5)
     stage.render(dtMs)
   }
 
@@ -73,7 +81,7 @@ function buildStreet(stage: Stage): SneakView & { stage: Stage } {
         drops.splash()
         puddles(spills++)
       } else if (kind === 'handover') flare = 0.7
-      else if (kind === 'won') flare = 1.4
+      else if (kind === 'won') { flare = 1.6; win = 1; sparks.rise() }
     },
     dispose: () => stage.dispose(),
   }
@@ -302,7 +310,7 @@ function addPlants(scene: THREE.Scene) {
   const lp = leafShape.attributes.position
   for (let i = 0; i < lp.count; i++) lp.setZ(i, lp.getY(i) ** 2 * 1.6)
   leafShape.computeVertexNormals()
-  const green = new THREE.MeshStandardMaterial({ color: 0xffffff, alphaMap: cut, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.55 })
+  const green = new THREE.MeshStandardMaterial({ color: 0xffffff, alphaMap: cut, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.55 })
   const each = 24
   const leaves = new THREE.InstancedMesh(leafShape, green, pots.length * each)
   const rng = rngFor(17), m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color()
@@ -322,6 +330,12 @@ function addPlants(scene: THREE.Scene) {
 // ---- The lamp ----
 
 function addLamp(scene: THREE.Scene) {
+  // a soft dark patch, so the lamp stands on the stones
+  const under = mesh(scene, new THREE.PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
+    color: 0x05060c, alphaMap: softDot('contact', 0.9), transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
+  }), false)
+  under.position.y = 0.045
+
   const lamp = new THREE.Group()
   lamp.position.y = 0.02
   scene.add(lamp)
@@ -393,7 +407,7 @@ function addLamp(scene: THREE.Scene) {
         vec3 c = mix(vec3(1.0, 0.3, 0.012), vec3(0.3, 0.06, 0.003), pow(down, 0.8));
         c *= 0.4 + 0.8 * facing * facing;
         // The surface is darker than the side, so a nearly empty lamp does not look full from above.
-        c = mix(c, vec3(0.2, 0.05, 0.004), smoothstep(0.75, 0.95, flat_));
+        c = mix(c, vec3(0.075, 0.018, 0.002), smoothstep(0.75, 0.95, flat_));
         gl_FragColor = vec4(c * (0.12 + 0.88 * heat), 1.0);
       }`,
   })
@@ -403,7 +417,8 @@ function addLamp(scene: THREE.Scene) {
   // a bright line around the surface, so the level reads at a glance
   const lineGeometry = new THREE.TorusGeometry(1, 0.02, 6, RINGS)
   lineGeometry.rotateX(Math.PI / 2)
-  const line = mesh(lamp, lineGeometry, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.95, 0.35) }), false)
+  const ring = new THREE.MeshBasicMaterial()
+  const line = mesh(lamp, lineGeometry, ring, false)
   line.renderOrder = 1
 
   // Flame: a soft teardrop that bends more toward its tip
@@ -434,7 +449,7 @@ function addLamp(scene: THREE.Scene) {
   flame.position.y = top + 0.27
   flame.renderOrder = 2
 
-  const light = new THREE.PointLight(0xff9d45, 1, 12, 1.5)
+  const light = new THREE.PointLight(0xff9d45, 1, 7.5, 1.7) // a pool of warm light, with the edges left to the night
   light.castShadow = true
   light.shadow.mapSize.set(512, 512)
   light.shadow.camera.near = 0.15
@@ -451,7 +466,8 @@ function addLamp(scene: THREE.Scene) {
       const r = radiusAt(y)
       honey.uniforms.level.value = y
       const tiltX = Math.sin(phase) * slosh * 0.16, tiltZ = Math.cos(phase * 0.83) * slosh * 0.12
-      oil.visible = line.visible = level > 0.005
+      oil.visible = line.visible = level > 0.01
+      ring.color.setRGB(1.5, 0.95, 0.35).multiplyScalar(0.25 + 0.75 * Math.min(1, level * 1.4))
       for (let i = 0; i < RINGS; i++) {
         const a = (i / RINGS) * Math.PI * 2
         const cos = Math.cos(a), sin = Math.sin(a)
@@ -473,8 +489,9 @@ function addLamp(scene: THREE.Scene) {
       bend.value.set(lean * 0.26 + Math.sin(time * 3.1) * 0.012, Math.cos(time * 2.3) * 0.012 + lean * 0.08)
       heat.value = power
       flame.visible = power > 0
-      flame.scale.set(1, flicker * (0.7 + 0.3 * power), 1)
-      light.intensity = power * 11 * flicker
+      const size = 0.4 + 0.6 * Math.min(1.35, power)
+      flame.scale.set(size, flicker * size, size)
+      light.intensity = power * 15 * flicker
       light.position.set(lean * 0.2 + Math.sin(time * 3.1) * 0.02, FLAME_Y + 0.05 * flicker, Math.cos(time * 2.3) * 0.02 + lean * 0.06)
     },
   }
@@ -489,6 +506,8 @@ function addGuard(scene: THREE.Scene) {
   const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })
   mesh(guard, mergeGeometries([
     tint(new THREE.CapsuleGeometry(0.13, 0.36, 4, 12).translate(0, 0.42, 0).toNonIndexed(), 0x2f3f66),
+    tint(new THREE.TorusGeometry(0.128, 0.026, 6, 18).rotateX(Math.PI / 2).translate(0, 0.4, 0).toNonIndexed(), 0x9c2f22),
+    tint(new THREE.CylinderGeometry(0.075, 0.1, 0.05, 12).translate(0, 0.71, 0).toNonIndexed(), 0xd8cdb4),
     tint(new THREE.CylinderGeometry(0.055, 0.06, 0.3, 8).translate(-0.07, 0.14, 0).toNonIndexed(), 0xb8ab92),
     tint(new THREE.CylinderGeometry(0.055, 0.06, 0.3, 8).translate(0.07, 0.14, 0).toNonIndexed(), 0xb8ab92),
     tint(new THREE.SphereGeometry(0.1, 14, 10).translate(0, 0.8, 0).toNonIndexed(), 0x9a6a45),
@@ -500,7 +519,12 @@ function addGuard(scene: THREE.Scene) {
   lantern.position.set(-0.22, 0.52, 0.27)
   guard.add(lantern)
   const lit = new THREE.MeshBasicMaterial({ color: 0xffffff })
-  mesh(lantern, new THREE.CylinderGeometry(0.06, 0.06, 0.13, 10), lit, false)
+  mesh(lantern, new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), lit, false)
+  mesh(lantern, mergeGeometries([
+    tint(new THREE.CylinderGeometry(0.035, 0.07, 0.04, 10).translate(0, 0.08, 0), 0x1c130c),
+    tint(new THREE.CylinderGeometry(0.07, 0.07, 0.025, 10).translate(0, -0.07, 0), 0x1c130c),
+    ...[0, 1, 2, 3].map(i => tint(new THREE.BoxGeometry(0.012, 0.14, 0.012).translate(Math.cos(i * 1.57) * 0.056, 0, Math.sin(i * 1.57) * 0.056), 0x1c130c)),
+  ]), cloth, false)
 
   const beam = new THREE.SpotLight(0xffd59a, 0, 12, 0.3, 0.6, 1.1)
   lantern.add(beam)
@@ -533,7 +557,7 @@ function addGuard(scene: THREE.Scene) {
     to.set(sweep * 1.5, 0.05, 0.6)
     beam.target.position.copy(to)
     beam.intensity = alarm * 26
-    lit.color.setRGB(0.5 + 3 * alarm, 0.3 + 2.2 * alarm, 0.12 + 1.1 * alarm)
+    lit.color.setRGB(0.75 + 3 * alarm, 0.36 + 2.2 * alarm, 0.1 + 1.1 * alarm)
     shaft.position.copy(from)
     shaft.lookAt(to)
     shaft.visible = alarm > 0.02
@@ -562,13 +586,13 @@ function addMist(scene: THREE.Scene) {
 function addPuddles(scene: THREE.Scene) {
   const MAX = 6
   const wet = new THREE.MeshStandardMaterial({
-    color: 0xc98a1c, emissive: 0x4a2a00, roughness: 0.05, metalness: 0.25, envMapIntensity: 3,
+    color: 0x4d3407, emissive: 0x1a1002, roughness: 0.16, metalness: 0.2, envMapIntensity: 5,
     alphaMap: paint('puddle', (u, v) => {
       const a = Math.atan2(v - 0.5, u - 0.5)
-      const edge = 0.36 + 0.03 * Math.sin(a * 2 + 1) + 0.015 * Math.sin(a * 3)
+      const edge = 0.33 + 0.045 * Math.sin(a * 2 + 1) + 0.035 * Math.sin(a * 3) + 0.02 * Math.sin(a * 7 + 2)
       return THREE.MathUtils.smoothstep(edge - Math.hypot(u - 0.5, v - 0.5), 0, 0.05)
     }, false, 96, 96),
-    transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+    transparent: true, opacity: 0.82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
   })
   const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
   const patches = new THREE.InstancedMesh(flat, wet, MAX)
@@ -589,14 +613,14 @@ function addPuddles(scene: THREE.Scene) {
 }
 
 function addDrops(scene: THREE.Scene) {
-  const gold = new THREE.MeshStandardMaterial({ color: 0xffa630, emissive: 0xff8a10, emissiveIntensity: 1.3, roughness: 0.15 })
+  const gold = new THREE.MeshStandardMaterial({ color: 0xb8690c, emissive: 0x9a4a00, emissiveIntensity: 0.45, roughness: 0.12, envMapIntensity: 4 })
   const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), gold, DROPS)
   beads.frustumCulled = false
   beads.visible = false
   scene.add(beads)
   const rng = rngFor(29)
   const list = Array.from({ length: DROPS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), size: 0 }))
-  const m = new THREE.Matrix4()
+  const m = new THREE.Matrix4(), turn = new THREE.Quaternion(), way = new THREE.Vector3(), size = new THREE.Vector3()
   return {
     splash() {
       beads.visible = true
@@ -604,7 +628,7 @@ function addDrops(scene: THREE.Scene) {
         const a = (i / DROPS) * Math.PI * 2 + rng() * 0.4
         d.p.set(Math.cos(a) * 0.5, 1.25, Math.sin(a) * 0.5)
         d.v.set(Math.cos(a) * (0.7 + rng() * 1.3), 1.6 + rng() * 2, Math.sin(a) * (0.7 + rng() * 1.3))
-        d.size = 0.022 + rng() * 0.035
+        d.size = 0.016 + rng() * 0.026
       }
     },
     step(dt: number) {
@@ -616,10 +640,41 @@ function addDrops(scene: THREE.Scene) {
         const on = d.p.y > 0.03
         flying ||= on
         const s = on ? d.size : 0
-        beads.setMatrixAt(i, m.makeScale(s, s * (1 + Math.min(1, Math.abs(d.v.y) * 0.2)), s).setPosition(d.p))
+        const speed = d.v.length()
+        way.copy(d.v).divideScalar(speed || 1)
+        beads.setMatrixAt(i, m.compose(d.p, turn.setFromUnitVectors(UP, way), size.set(s, s * (1 + Math.min(1.8, speed * 0.45)), s)))
       })
       beads.instanceMatrix.needsUpdate = true
       beads.visible = flying
+    },
+  }
+}
+
+/** Warm sparks that float up from the flame when the lamp is safe. */
+function addSparks(scene: THREE.Scene) {
+  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.9, 0.6) })
+  const specks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), glow, SPARKS)
+  specks.frustumCulled = false
+  specks.visible = false
+  scene.add(specks)
+  const rng = rngFor(41), m = new THREE.Matrix4(), p = new THREE.Vector3()
+  const list = Array.from({ length: SPARKS }, () => ({ a: rng() * 6.28, reach: 0.3 + rng() * 1.3, speed: 1.1 + rng() * 1.5, wait: rng() * 0.45, size: 0.014 + rng() * 0.022 }))
+  let age = Infinity
+  return {
+    rise() { age = 0; specks.visible = true },
+    step(dt: number) {
+      if (!specks.visible) return
+      age += dt
+      list.forEach((s, i) => {
+        const t = Math.max(0, age - s.wait)
+        const out = s.reach * (1 - Math.exp(-t * 2.2))
+        const a = s.a + t * 0.8
+        p.set(Math.cos(a) * out, 1.7 + t * s.speed, Math.sin(a) * out)
+        const size = t === 0 ? 0 : s.size * Math.max(0, 1 - t / 1.9)
+        specks.setMatrixAt(i, m.makeScale(size, size, size).setPosition(p))
+      })
+      specks.instanceMatrix.needsUpdate = true
+      specks.visible = age < 2.5
     },
   }
 }

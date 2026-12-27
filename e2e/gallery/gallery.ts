@@ -20,14 +20,14 @@ const state: State = {
   oil01: Number(q.get('oil') ?? 1), joltLevel: Number(q.get('jolt') ?? 0),
   guard: (q.get('guard') ?? 'quiet') as State['guard'], status: 'playing',
 }
+const effect = q.get('effect') as Parameters<SneakView['effect']>[0] | null
 if (q.has('hud')) {
   const w = copy.sneak
   stageEl.dataset.guard = state.guard
   const call = state.guard === 'quiet' ? (q.get('note') ?? '') : `${w.stop}${state.guard === 'freeze' ? `<small>${w.dontMove}</small>` : ''}`
-  stageEl.insertAdjacentHTML('beforeend', `<div class="hud"><h1>${w.walkTo(1, 2)}</h1><div class="stats"><p class="big">${w.oil(Math.round(state.oil01 * 100))}</p><p class="big">${w.seconds(31)}</p></div>
-    <div class="call">${call}</div><div class="bottom"><p>${w.handOverHint(2)}</p><button class="hold" ${state.guard === 'quiet' ? '' : 'disabled'}>${w.handOver}</button></div></div>`)
+  stageEl.insertAdjacentHTML('beforeend', `<div class="hud"><h1>${effect === 'won' || effect === 'lost' ? '' : w.walkTo(1, 2)}</h1><div class="stats"><p class="big">${w.oil(Math.round(state.oil01 * 100))}</p><p class="big">${w.seconds(31)}</p></div>
+    <div class="call">${call}</div>${effect === 'won' || effect === 'lost' ? '' : `<div class="bottom"><p class="big">${w.walk}</p><p>${w.handOverHint(2)}</p><button class="hold" ${q.has('wait') ? 'disabled' : ''}>${w.handOver}</button></div>`}</div>`)
 }
-const effect = q.get('effect') as Parameters<SneakView['effect']>[0] | null
 // Move time on without drawing, then draw the last moment only: test machines have no graphics card.
 const render = view.stage.render
 view.stage.render = () => {}

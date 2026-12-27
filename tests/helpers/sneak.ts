@@ -53,6 +53,7 @@ async function playRound(game: Game, players: number, end: 'won' | 'lost', jolt 
   if (jolt) await game.jolt()
   if (end === 'won') for (let i = 0; i < players; i++) await game.handOver()
   else await pass(players * 20_000 + 500)
+  await pass(1500) // the ending is shown for a moment
 }
 
 export async function playSneak(o: { players: number; level: SneakLevel; plan?: 'fast-smooth' | 'stop-start'; end?: 'won' | 'lost'; jolt?: boolean }) {

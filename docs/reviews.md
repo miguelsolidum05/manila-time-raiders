@@ -9,12 +9,15 @@ Minor findings and anything still open after a review. Blocker and important fin
 | 2 | code-reviewer | minor | The large Fire button sits where hands hold a phone and fires on touch down. | Open: try at Gate B |
 | 2 | code-reviewer | minor | The test for firing with the pre-tap angle uses a steady tilt, so it would pass if that were broken (the angle buffer itself is tested). | Open |
 | 2 | code-reviewer | minor | The barrel is drawn 12 m each side but hits count to 20 m, so a "Hit!" can look like a miss. | Open |
-| 2 | phone-tester | minor | Dimmed hold buttons are hard to read. | Open |
+| 2 | phone-tester | minor | Dimmed hold buttons are hard to read. | Fixed in Review 3 |
 | 2 | phone-tester | minor | A past shot's angle label can overlap the cannon. | Open |
 | 2 | child-learning-safety | minor | "Real cannonballs lose distance to the air... mortars" is hard for a 9-year-old. It is the plan's exact wording. | Open: owner |
 | 2 | child-learning-safety | minor | The 15-second story moves on by itself and is not read aloud. | Open: owner |
 | 2 | child-learning-safety | minor | With 3 or more players, only Player 2 is told to stand apart before the first carry (both stories also say it). | Open |
 | 2 | game-designer | minor | On a very small phone the map's "Go again" needs a short scroll. | Open |
+| 3 | phone-tester | minor | In the simple view, the oil's wave edge crosses the oil and seconds text. Readable. | Open |
+| 3 | phone-tester | minor | The browser test covers a win but not a loss or a pause (the unit tests cover both). | Open |
+| 3 | art-director | minor | Leaves have no vein or color variation. | Open |
 
 ## For the owner to decide (each would change the plan). Decided at Gate B
 

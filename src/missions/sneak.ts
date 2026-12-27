@@ -10,6 +10,7 @@ import { createSimpleSneakView } from '../views/simple2d'
 import type { SneakView } from '../views/types'
 
 const words = copy.sneak
+const ENDING_MS = 1200 // long enough to see the lamp win or go out
 type Plan = SneakResult['rounds'][number]['plan']
 type Round = SneakResult['rounds'][number]
 
@@ -55,7 +56,7 @@ function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Round> {
     })
     const hud = el('div', '', 'hud')
     const bottom = el('div', '', 'bottom')
-    bottom.append(hint, handOver)
+    bottom.append(el('p', words.walk, 'big'), hint, handOver)
     hud.append(who, stats, call, bottom)
     stage.append(hud)
     root.replaceChildren(stage)
@@ -163,16 +164,33 @@ function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Round> {
       cancelAnimationFrame(frame)
       stopMotion()
       stopInterrupt()
-      view.effect(s.status as 'won' | 'lost')
-      if (s.status === 'won') sound.win()
-      view.dispose()
-      resolve({ plan, oilLeft: Math.ceil(s.oil), jolts: s.jolts, won: s.status === 'won' })
+      const result: Round = { plan, oilLeft: Math.ceil(s.oil), jolts: s.jolts, won: s.status === 'won' }
+      view.effect(result.won ? 'won' : 'lost')
+      if (result.won) sound.win()
+      stage.dataset.guard = 'quiet'
+      who.textContent = ''
+      call.textContent = endText(result)
+      bottom.replaceChildren()
+
+      let shown = 0
+      const ending = (now: number) => {
+        const dt = Math.min(250, now - (last ?? now))
+        last = now
+        shown += dt
+        view.draw({ oil01: s.oil / 100, joltLevel: 0, guard: 'quiet', status: s.status }, dt)
+        if (shown < ENDING_MS) return void requestAnimationFrame(ending)
+        view.dispose()
+        resolve(result)
+      }
+      requestAnimationFrame(ending)
     }
 
     refresh()
     void pauseAndResume(words.holdStill(1, 2)).then(() => (frame = requestAnimationFrame(loop)))
   })
 }
+
+const endText = (r: Round) => r.won ? words.won : r.oilLeft > 0 ? words.timeUp : words.lost
 
 function choose<T>(root: HTMLElement, content: HTMLElement[], options: [string, T][]): Promise<T> {
   return new Promise(resolve => {
@@ -189,19 +207,20 @@ function choose<T>(root: HTMLElement, content: HTMLElement[], options: [string, 
 
 function pickPlan(root: HTMLElement, first: Round): Promise<Plan> {
   const content = [el('h1', words.roundOver), el('p', `${words.result}: ${first.oilLeft}`, 'big')]
-  if (!first.won) content.unshift(el('p', words.lost, 'big'))
+  if (!first.won) content.unshift(el('p', endText(first), 'big'))
   return choose<Plan>(root, content, (['fast-smooth', 'stop-start'] as const).map(p => [words.plans[p], p]))
 }
 
 function showResult(root: HTMLElement, rounds: Round[]): Promise<void> {
-  const won = rounds[rounds.length - 1].won
+  const final = rounds[rounds.length - 1]
+  const won = final.won
   const columns = el('div', '', 'stats')
   for (const r of rounds) {
     const column = el('div')
     column.append(el('p', r.plan === 'none' ? (rounds.length > 1 ? words.firstTry : words.result) : words.plans[r.plan]), el('p', String(r.oilLeft), 'huge'))
     columns.append(column)
   }
-  const content = [el('h1', won ? words.won : words.lost), columns]
+  const content = [el('h1', endText(final)), columns]
   // The idea explains a spill, so it needs one to explain.
   const spilled = rounds.some(r => r.jolts > 0)
   content.push(won ? el('p', spilled ? words.idea : words.noJolts, 'big') : el('p', words.lostNext))
