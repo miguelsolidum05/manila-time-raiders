@@ -40,7 +40,12 @@ export function onInterrupt(cb: () => void): () => void {
 
 let audio: AudioContext | undefined
 
+/** A phone call can stop the sound. Sounds missed meanwhile are dropped, or they would all play at once later. */
+const running = () => (audio?.state === 'running' ? audio : undefined)
+const wake = () => { if (audio && !running()) void audio.resume() }
+
 function tone(type: OscillatorType, from: number, to: number, startIn: number, seconds: number, volume = 0.3) {
+  const audio = running()
   if (!audio) return
   const t = audio.currentTime + startIn
   const osc = audio.createOscillator()
@@ -57,6 +62,7 @@ function tone(type: OscillatorType, from: number, to: number, startIn: number, s
 
 /** A burst of hiss through a filter that closes from one pitch to another. */
 function noise(from: number, to: number, startIn: number, seconds: number, volume: number) {
+  const audio = running()
   if (!audio) return
   const t = audio.currentTime + startIn
   const samples = audio.createBuffer(1, Math.ceil(audio.sampleRate * seconds), audio.sampleRate)
@@ -77,16 +83,24 @@ export const sound = {
   /** Call inside a tap: phones stay silent until then. */
   unlock() {
     if (typeof AudioContext === 'undefined') return
-    audio ??= new AudioContext()
+    if (!audio) {
+      audio = new AudioContext()
+      for (const tap of ['pointerup', 'click']) window.addEventListener(tap, wake) // iPhone lets only a tap bring sound back
+    }
     void audio.resume()
   },
   horn() {
-    void audio?.resume()
+    wake()
     tone('sawtooth', 220, 210, 0, 0.6, 0.4)
     tone('sawtooth', 277, 265, 0, 0.6, 0.3)
   },
   win() {
     [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, i * 0.12, 0.3))
+  },
+  /** Safe to move again. Not every phone can say "Go!" aloud. */
+  go() {
+    tone('triangle', 659, 659, 0, 0.12)
+    tone('triangle', 988, 988, 0.12, 0.25)
   },
   /** A heavy thud: the guard's light is on you. */
   freeze() {

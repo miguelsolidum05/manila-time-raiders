@@ -104,7 +104,7 @@ test('an interruption holds still again and keeps the shots taken', async () => 
   expect(g.text()).toContain('Player 2: aim')
   await g.hitCurrent()
   await g.reload()
-  await g.hitCurrent(); await g.reload(); await g.hitCurrent(); await pass(2500)
+  await g.hitCurrent(); await g.reload(); await g.hitCurrent(); await pass(3500)
   button('Continue')!.click(); await pass(100)
   expect(g.result()!.targets.map(t => t.shots)).toEqual([2, 1, 1])
 })

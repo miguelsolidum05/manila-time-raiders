@@ -105,6 +105,7 @@ function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Played> {
           feel(stage, 'freeze')
         } else if (guard === 'freeze') {
           say(words.go)
+          sound.go()
           sound.say(words.go, 'en')
         }
         guard = s.guard

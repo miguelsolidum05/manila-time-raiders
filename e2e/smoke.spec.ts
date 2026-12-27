@@ -79,8 +79,8 @@ test('one full session reaches the map with no errors and no outside requests', 
     if (target === 1) await shot('09-aim')
     await page.getByRole('button', { name: 'Fire!' }).dispatchEvent('pointerdown')
     await page.evaluate(() => ((window as unknown as { beta: number }).beta = 0))
+    await expect(page.getByText('Hit!')).toBeVisible()
     if (target < 3) {
-      await expect(page.getByText('Hit!')).toBeVisible()
       if (target === 1) await shot('10-hit')
       await hold(page, 'At the cannon')
     }

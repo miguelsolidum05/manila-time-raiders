@@ -1,7 +1,8 @@
 import type { CannonResult, SneakResult } from '../src/core/scores'
 import { startApp } from '../src/main'
+import { sound } from '../src/phone/services'
 import { stubPermissions } from './helpers/permissions'
-import { sendMotion } from './helpers/phone'
+import { sendMotion, sendTilt } from './helpers/phone'
 import { sessions } from './helpers/sessions'
 
 const calls = vi.hoisted(() => ({ sneak: [] as any[], cannon: [] as any[] }))
@@ -36,7 +37,7 @@ async function tapStart(players = 2) {
 }
 async function finishSession(o: { players: number }) {
   await tapStart(o.players)
-  sendMotion(0); await flush()
+  sendMotion(0); sendTilt(0); await flush()
   button('Skip').click(); await flush()
   button('Skip').click(); await flush()
 }
@@ -77,7 +78,7 @@ test('a phone that sends no readings within 2 seconds gets help', async () => {
   expect(text()).toContain('This game needs a phone with motion sensors')
 })
 test('the story moves on by itself after 15 seconds, and each mission has one', async () => {
-  await tapStart(); sendMotion(0); await flush()
+  await tapStart(); sendMotion(0); sendTilt(0); await flush()
   expect(text()).toContain('Intramuros')
   await vi.advanceTimersByTimeAsync(14_999)
   expect(calls.sneak).toHaveLength(0)
@@ -130,7 +131,7 @@ test('go again carries the cannon turn on', async () => {
   expect(calls.cannon.map(c => c.shotsBefore)).toEqual([0, 6])
 })
 test('both stories say to stand apart and use few shots', async () => {
-  await tapStart(); sendMotion(0); await flush()
+  await tapStart(); sendMotion(0); sendTilt(0); await flush()
   expect(text()).toContain("Walk, don't run.")
   expect(text()).toContain("Don't spill the oil!")
   button('Skip').click(); await flush()
@@ -142,4 +143,9 @@ test('both missions are played in 3D', async () => {
   calls.sneak[0].makeView(simple)
   calls.cannon[0].makeView(simple)
   expect(simple.querySelector('canvas')).toBeNull() // the simple view would have added one
+})
+test('Start turns the sound on inside the tap', async () => {
+  const unlock = vi.spyOn(sound, 'unlock')
+  await tapStart()
+  expect(unlock).toHaveBeenCalledOnce()
 })

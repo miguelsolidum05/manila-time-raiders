@@ -16,14 +16,14 @@ export async function startCannon(o: { players?: number; level?: 1 | 2 | 3; prev
     setTarget: (distance, obstacle) => targets.push({ distance, obstacle }),
     draw: () => {},
     playShot: shot => { shots.push(shot); return new Promise(done => setTimeout(done, 2000)) },
-    dispose: () => {},
+    dispose: vi.fn(),
   }
   let result: CannonResult | undefined
   void runFortCannon(root(), { players: 2, level: 1, ...o, rng: () => 0.5, makeView: () => view }).then(r => (result = r))
   await pass(3200) // the still hold
 
   const game = {
-    targets, shots, text,
+    targets, shots, text, dispose: view.dispose,
     result: () => result,
     angleShown: () => root().querySelector('[data-angle]')!.textContent,
     obstacles: () => targets.map(t => t.obstacle?.kind),
@@ -58,7 +58,7 @@ export async function startCannon(o: { players?: number; level?: 1 | 2 | 3; prev
         await game.hitCurrent()
         if (i < 2) await game.reload()
       }
-      await pass(2500)
+      await pass(3500) // the flight, then a moment to enjoy it
     },
     async interrupt() {
       setHidden(true); setHidden(false)

@@ -115,7 +115,7 @@ export function mapScreen(root: HTMLElement, history: SessionRecord[]): Promise<
     const bestShots = Math.min(...sameLevel.map(shotsPerTarget))
     const again = el('button', copy.map.again)
     again.addEventListener('click', () => resolve())
-    show(root, el('h1', copy.map.title), map, el('p', copy.map.thisGame(oil(game), shotsPerTarget(game).toFixed(1)), 'big'),
+    show(root, el('h1', restored > before ? copy.map.title : copy.map.full), map, el('p', copy.map.thisGame(oil(game), shotsPerTarget(game).toFixed(1)), 'big'),
       el('p', copy.map.best(game.level, bestOil, bestShots.toFixed(1))), again)
   })
 }

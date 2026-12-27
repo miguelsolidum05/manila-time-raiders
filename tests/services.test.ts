@@ -1,7 +1,7 @@
 import { calibrate, createAngleBuffer, waitForSensor } from '../src/phone/motion'
 import { keepAwake, onInterrupt, sound } from '../src/phone/services'
 import { showHelp } from '../src/ui/screens'
-import { calibrateAt, calibrationTime, sendMotion, setHidden, shake, still } from './helpers/phone'
+import { calibrateAt, calibrationTime, sendMotion, sendTilt, setHidden, shake, still } from './helpers/phone'
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] }); setHidden(false) })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.body.innerHTML = '' })
@@ -12,8 +12,23 @@ test('no readings within 2 seconds means no sensor', async () => {
 test('empty readings do not count as a sensor', async () => {
   const p = waitForSensor(); sendMotion(null); vi.advanceTimersByTime(2000); expect(await p).toBe(false)
 })
-test('one real reading means there is a sensor', async () => {
-  const p = waitForSensor(); sendMotion(0); expect(await p).toBe(true)
+test('real motion and tilt readings mean the phone can play', async () => {
+  const p = waitForSensor(); sendMotion(0); sendTilt(0); expect(await p).toBe(true)
+})
+test('a phone that never reports tilt cannot aim the cannon, so it is turned away at the start', async () => {
+  const p = waitForSensor(); sendMotion(0); vi.advanceTimersByTime(2000); expect(await p).toBe(false)
+})
+test('after a phone call, missed sounds are dropped and the next tap brings sound back', () => {
+  const audio = { state: 'running', currentTime: 0, sampleRate: 8000, destination: {}, resume: vi.fn(async () => {}), createOscillator: vi.fn(), createBuffer: vi.fn() }
+  vi.stubGlobal('AudioContext', function () { return audio })
+  sound.unlock()
+  audio.state = 'interrupted'
+  sound.hit(); sound.cannon()
+  expect(audio.createOscillator).not.toHaveBeenCalled()
+  expect(audio.createBuffer).not.toHaveBeenCalled()
+  audio.resume.mockClear()
+  window.dispatchEvent(new Event('pointerup'))
+  expect(audio.resume).toHaveBeenCalledOnce()
 })
 test('moving restarts the 3-second hold', async () => {
   expect(await calibrationTime([still(2000), shake(200), still(3000)])).toBe(5200)

@@ -36,6 +36,7 @@ export const copy = {
   },
   map: {
     title: 'A piece of Manila is back!',
+    full: 'Manila is restored!',
     thisGame: (oil: number, shots: string) => `This game: ${oil} oil, ${shots} shots per target.`,
     best: (level: number, oil: number, shots: string) => `Best at level ${level}: ${oil} oil, ${shots} shots per target.`,
     again: 'Go again',

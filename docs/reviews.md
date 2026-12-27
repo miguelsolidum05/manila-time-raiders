@@ -25,6 +25,11 @@ Minor findings and anything still open after a review. Blocker and important fin
 | 4 | history-language | minor | The watch post looks like a small house. A garita (old sentry box) may have looked different. | Open: ask a Manila historian |
 | 4 | phone-tester | minor | In the simple view, old angle labels can overlap each other and the wall. | Open |
 | 4 | phone-tester | minor | "Try a steeper shot." appears only after 6 misses, so a wall can take a crew several tries. | Open: watch at the playtest |
+| Final | code-reviewer | important | A phone that reports motion but no tilt got stuck at 0° in Fort Cannon. | Fixed: turned away at the start |
+| Final | code-reviewer | important | The winning cannon hit was never seen; the results replaced it at once. | Fixed: stays 1.2 s |
+| Final | code-reviewer | important | After a phone call on iPhone, sound could stay off and later play all at once. | Fixed in code. Confirm with a real call at Gate C |
+| Final | code-reviewer | minor | Cleanup, screen lock and sound unlock had no tests; leaving the app during the last shot leaked listeners; "Go!" had no sound of its own; a full map still said a piece was won. | Fixed |
+| Final | code-reviewer | minor | Holding still again after leaving Fort Cannon accepts a tilted phone, which can shift the aim by up to 10 degrees. | Open: watch at the playtest |
 
 ## For the owner to decide (each would change the plan). Decided at Gate B
 

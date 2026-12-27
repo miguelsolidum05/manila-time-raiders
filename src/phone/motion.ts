@@ -64,11 +64,13 @@ const MAX_GRIP_OFFSET_DEG = 10
 const ANGLE_SMOOTHING_MS = 200
 const ANGLE_HISTORY_MS = 2000
 
-/** False when no real reading arrives: a laptop, some tablets, or blocked sensors. */
+/** True once both motion and tilt arrive: the lamp needs one and the cannon the other. False on a laptop, some cheap phones, or blocked sensors. */
 export function waitForSensor(timeoutMs = SENSOR_TIMEOUT_MS): Promise<boolean> {
   return new Promise(resolve => {
     const done = (found: boolean) => { clearTimeout(timer); stop(); resolve(found) }
-    const stop = watchMotion(() => done(true), () => {})
+    let motion = false, tilt = false
+    const check = () => { if (motion && tilt) done(true) }
+    const stop = watchMotion(() => { motion = true; check() }, () => { tilt = true; check() })
     const timer = setTimeout(() => done(false), timeoutMs)
   })
 }

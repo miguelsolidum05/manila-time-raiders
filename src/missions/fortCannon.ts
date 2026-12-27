@@ -15,6 +15,7 @@ const CALL_MS = 3000
 const RELOAD_MS = 4000
 const TAP_SHAKE_MS = 150 // the tap itself jolts the phone, so fire with the angle from just before it
 const MISSES_BEFORE_HINT = 6
+const ENDING_MS = 1200 // the last hit stays on screen, like the end of a lamp round
 
 interface Options {
   players: number
@@ -61,15 +62,16 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
 
   let buffer = createAngleBuffer(0)
   let calibrating = false
+  let hold = Promise.resolve() // the current "stay still"
   let shots = o.shotsBefore ?? 0 // across all targets: the gunner changes after every shot
-  let gunner = (shots % o.players) + 1
+  const nextGunner = () => (shots % o.players) + 1
   let stopMotion = () => {}
   let firedAngle: number | undefined // shown from the tap until the next try begins
 
   async function calibrateGrip() {
     calibrating = true
     stopMotion()
-    const { offsetDeg } = await holdStill(root, words.holdStill(gunner))
+    const { offsetDeg } = await holdStill(root, words.holdStill(nextGunner()))
     buffer = createAngleBuffer(offsetDeg)
     stopMotion = watchMotion(() => {}, (t, deg) => buffer.push(t, deg))
     calibrating = false
@@ -86,7 +88,7 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
   })
 
   await calibrateGrip()
-  const stopInterrupt = onInterrupt(() => { if (!calibrating) void calibrateGrip() })
+  const stopInterrupt = onInterrupt(() => { if (!calibrating) hold = calibrateGrip() })
 
   /** Waits for the tap, then returns the shot. */
   function aim(target: Target): Promise<Shot> {
@@ -136,7 +138,7 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
     do {
       firedAngle = undefined
       lastShot.textContent = previousShot
-      gunner = (shots % o.players) + 1
+      const gunner = nextGunner()
       who.textContent = words.aim(gunner)
       distance.textContent = words.distance(target.distance)
       shot = await aim(target)
@@ -170,9 +172,12 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
       if (finalShot) {
         bottom.replaceChildren()
         await landed
+        await hold // if the crew left the app, show the hit once they are back
         report()
+        await new Promise(resolve => setTimeout(resolve, ENDING_MS))
+        await hold
       } else {
-        await reload(gunner, (shots % o.players) + 1, landed, report)
+        await reload(gunner, nextGunner(), landed, report)
       }
     } while (!shot.hit)
     hint.textContent = ''

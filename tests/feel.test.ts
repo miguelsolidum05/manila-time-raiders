@@ -54,12 +54,19 @@ test('the piece just won lights up with a sound, and only that one', () => {
   expect(all.map(p => p.classList.contains('new'))).toEqual([false, true, false, false, false, false])
   expect(piece).toHaveBeenCalledOnce()
 })
+test('the end of a freeze can be heard without a voice', async () => {
+  const go = vi.spyOn(sound, 'go')
+  await startSneak({ players: 2, level: 2 })
+  for (let i = 0; i < 700 && !root().textContent!.includes('Go!'); i++) await pass(50)
+  expect(go).toHaveBeenCalledOnce()
+})
 test('a full map does not pretend to win another piece', () => {
   const piece = vi.spyOn(sound, 'piece')
   document.body.innerHTML = '<main id="app"></main>'
   void mapScreen(root(), Array.from({ length: 7 }, () => game()))
   expect(root().querySelector('.piece.new')).toBeNull()
   expect(piece).not.toHaveBeenCalled()
+  expect(root().textContent).toContain('Manila is restored!')
 })
 
 test('nothing flashes more than 3 times a second', () => {
