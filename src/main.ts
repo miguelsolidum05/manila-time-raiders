@@ -1,4 +1,57 @@
 import './style.css'
+import { makeRng } from './core/rng'
+import { createStore, nextLevel } from './core/session'
+import type { SessionRecord, Store } from './core/scores'
+import { runFortCannon } from './missions/fortCannon'
+import { runSneak } from './missions/sneak'
+import { requestMotionAccess, waitForSensor } from './phone/motion'
+import { sound } from './phone/services'
+import { checkingScreen, crewScreen, mapScreen, playtestScreen, safetyScreen, showHelp, storyScreen } from './ui/screens'
 
-// The session flow arrives in Task 8.
-document.querySelector('#app')!.textContent = 'Manila Time Raiders is being built.'
+function phoneStorage(): Storage | null {
+  try { return window.localStorage } catch { return null }
+}
+
+export function startApp(root: HTMLElement): void {
+  const store = createStore(phoneStorage())
+  if (location.hash === '#playtest') playtestScreen(root, store.load(), () => store.clear())
+  else void play(root, store)
+}
+
+async function play(root: HTMLElement, store: Store) {
+  const players = await crewScreen(root)
+  const access = await safetyScreen(root, () => {
+    sound.unlock()
+    return requestMotionAccess()
+  })
+  if (access !== 'granted') return showHelp(access)
+  checkingScreen(root)
+  if (!(await waitForSensor())) return showHelp('unsupported')
+
+  let seed = Date.now()
+  for (let first = true; ; first = false) {
+    await playSession(root, store, players, makeRng(seed++), first)
+    await mapScreen(root, store.load())
+    sound.unlock()
+  }
+}
+
+async function playSession(root: HTMLElement, store: Store, players: number, rng: () => number, withStory: boolean) {
+  const history = store.load()
+  const level = nextLevel(history)
+  const previous: SessionRecord | undefined = history[history.length - 1]
+  root.dataset.level = String(level)
+
+  if (withStory) await storyScreen(root, 'sneak')
+  const sneak = await runSneak(root, { players, level, rng })
+  if (withStory) await storyScreen(root, 'cannon')
+  const cannon = await runFortCannon(root, { players, level, rng, previous: previous?.cannon })
+
+  store.add({ level, players, sneak, cannon, at: new Date().toISOString() })
+}
+
+const app = document.querySelector<HTMLElement>('#app')
+if (app) {
+  startApp(app)
+  window.addEventListener('hashchange', () => location.reload())
+}

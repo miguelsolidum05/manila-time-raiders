@@ -1,4 +1,6 @@
 import { copy } from '../copy'
+import type { SessionRecord } from '../core/scores'
+import { mapPieces, shotsPerTarget } from '../core/session'
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
   const node = document.createElement(tag)
@@ -17,4 +19,95 @@ export function showHelp(kind: 'denied' | 'unsupported'): void {
   retry.addEventListener('click', () => location.reload())
   screen.append(retry)
   root.replaceChildren(screen)
+}
+
+const STORY_MS = 15_000
+
+function show(root: HTMLElement, ...content: HTMLElement[]) {
+  const screen = el('section', '', 'screen')
+  screen.append(...content)
+  root.replaceChildren(screen)
+}
+
+export function crewScreen(root: HTMLElement): Promise<number> {
+  return new Promise(resolve => {
+    const row = el('div', '', 'crew')
+    for (let n = 2; n <= 6; n++) {
+      const b = el('button', String(n))
+      b.addEventListener('click', () => resolve(n))
+      row.append(b)
+    }
+    show(root, el('h1', copy.title), el('p', copy.crew, 'big'), row)
+  })
+}
+
+/** onStart runs inside the tap, which is the only moment iPhone will ask for motion access or play sound. */
+export function safetyScreen<T>(root: HTMLElement, onStart: () => Promise<T>): Promise<T> {
+  return new Promise(resolve => {
+    const start = el('button', copy.safety.start)
+    start.disabled = true
+    const boxes: HTMLInputElement[] = []
+    const rows = copy.safety.checks.map(line => {
+      const label = el('label', '', 'check')
+      const box = el('input')
+      box.type = 'checkbox'
+      box.addEventListener('change', () => (start.disabled = !boxes.every(b => b.checked)))
+      boxes.push(box)
+      label.append(box, el('span', line))
+      return label
+    })
+    start.addEventListener('click', () => resolve(onStart()))
+    show(root, el('h1', copy.safety.title), ...rows, el('p', copy.safety.volume), start)
+  })
+}
+
+export function checkingScreen(root: HTMLElement) {
+  show(root, el('p', copy.checking, 'big'))
+}
+
+export function storyScreen(root: HTMLElement, mission: 'sneak' | 'cannon'): Promise<void> {
+  return new Promise(resolve => {
+    const story = copy.story[mission]
+    const skip = el('button', copy.story.skip)
+    const done = () => { clearTimeout(timer); resolve() }
+    const timer = setTimeout(done, STORY_MS)
+    skip.addEventListener('click', done)
+    show(root, el('h1', story.title), el('p', story.text, 'story'), skip)
+  })
+}
+
+export function mapScreen(root: HTMLElement, history: SessionRecord[]): Promise<void> {
+  return new Promise(resolve => {
+    const map = el('div', '', 'map')
+    const restored = mapPieces(history)
+    for (let i = 0; i < 6; i++) map.append(el('div', '', i < restored ? 'piece restored' : 'piece'))
+    const bestOil = Math.max(...history.flatMap(r => r.sneak.rounds.map(x => x.oilLeft)))
+    const bestShots = Math.min(...history.map(shotsPerTarget))
+    const again = el('button', copy.map.again)
+    again.addEventListener('click', () => resolve())
+    show(root, el('h1', copy.map.title), map, el('p', copy.map.best(bestOil, bestShots.toFixed(1)), 'big'), again)
+  })
+}
+
+export function playtestScreen(root: HTMLElement, history: SessionRecord[], onClear: () => void) {
+  const table = el('table')
+  const head = el('thead'), body = el('tbody')
+  const row = (cells: string[], tag: 'td' | 'th') => {
+    const tr = el('tr')
+    tr.append(...cells.map(c => el(tag, c)))
+    return tr
+  }
+  head.append(row([...copy.playtest.columns], 'th'))
+  body.append(...history.map(r => row([
+    new Date(r.at).toLocaleString(),
+    String(r.level),
+    String(r.players),
+    r.sneak.rounds.map(x => x.jolts).join(' / '),
+    r.sneak.rounds.map(x => x.oilLeft).join(' / '),
+    shotsPerTarget(r).toFixed(1),
+  ], 'td')))
+  table.append(head, body)
+  const clear = el('button', copy.playtest.clear)
+  clear.addEventListener('click', () => { onClear(); body.replaceChildren() })
+  show(root, el('h1', copy.playtest.title), table, clear)
 }

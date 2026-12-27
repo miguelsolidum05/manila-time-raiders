@@ -14,6 +14,36 @@ export const copy = {
     },
     retry: 'Try again',
   },
+  title: 'Manila Time Raiders',
+  crew: 'How many players?',
+  safety: {
+    title: 'Clear the path',
+    checks: ['The floor is clear.', 'We are indoors, away from stairs.', 'We will walk, not run.', 'Both hands on the phone.'],
+    volume: 'Turn silent mode off and the volume up.',
+    start: 'Start',
+  },
+  checking: 'Checking the phone…',
+  story: {
+    skip: 'Skip',
+    sneak: {
+      title: 'Sneak Past the Guards',
+      text: 'Magandang gabi, crew! It is night in Intramuros. Carry the oil lamp past the guards. Walk smoothly, and freeze when a guard calls Hinto! Tara na!',
+    },
+    cannon: {
+      title: 'Fort Cannon',
+      text: 'The fort crew is in training. Tilt the phone to aim, and hit the three floating barrels. Galingan ninyo!',
+    },
+  },
+  map: {
+    title: 'A piece of Manila is back!',
+    best: (oil: number, shots: string) => `Best lamp: ${oil} oil. Best aim: ${shots} shots per target.`,
+    again: 'Go again',
+  },
+  playtest: {
+    title: 'Playtest sessions',
+    columns: ['When', 'Level', 'Players', 'Jolts', 'Oil left', 'Shots per target'],
+    clear: 'Clear all',
+  },
   sneak: {
     holdStill: (player: number) => `Player ${player}, hold the phone flat in both hands. Stay still.`,
     paused: 'Paused. Hold the phone flat and stay still.',
