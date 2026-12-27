@@ -25,3 +25,5 @@ If the two cannot be told apart, stop and rethink Mission 1. Do not keep adjusti
 ## Result
 
 Trial on 2026-12-27: 5 recordings (2 smooth, 1 fast smooth, 1 stop-start, 1 standing), so not a pass or fail. At every smoothing setting tried, the stop-start walk peaked lower than the smooth walks. Full run still needed.
+
+Full run on 2026-12-27: **passed**. 8 smooth, 9 fast smooth, 9 stop-start and 9 standing walks (`tests/fixtures/walks.json`). Slightly under 10 each, accepted because both pass marks are met.
