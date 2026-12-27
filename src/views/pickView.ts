@@ -49,20 +49,24 @@ function swappable<V extends Drawable>(make3d: Make<V>, make2d: Make<V>) {
       view = make2d(root)
     }
     if (simple) view = make2d(root)
-    else try { view = make3d(root) } catch { useSimple() }
-    const swap = () => {
+    else try { view = make3d(root) } catch (e) {
+      console.info('Using the simple view:', e)
+      useSimple()
+    }
+    const swap = (why: unknown) => {
+      console.info('Changed to the simple view:', why) // so a tester can see the reason
       try { view.dispose() } catch { /* it is already broken */ }
       useSimple()
       onSwap(view)
     }
-    const guard = createSpeedGuard(swap)
+    const guard = createSpeedGuard(() => swap('3D was too slow'))
     return {
       current: () => view,
       draw(s: Parameters<V['draw']>[0], dtMs: number) {
         if (!simple) guard.frame(dtMs)
         try { view.draw(s, dtMs) } catch (e) {
           if (simple) throw e
-          swap()
+          swap(e)
           view.draw(s, dtMs)
         }
       },

@@ -18,6 +18,7 @@ Minor findings and anything still open after a review. Blocker and important fin
 | 3 | phone-tester | minor | In the simple view, the oil's wave edge crosses the oil and seconds text. Readable. | Open |
 | 3 | phone-tester | minor | The browser test covers a win but not a loss or a pause (the unit tests cover both). | Open |
 | 3 | art-director | minor | Leaves have no vein or color variation. | Open |
+| 3, sea wall | phone-tester | minor | On narrow phones the reload words take about a third of the screen. Nothing overlaps. | Open |
 
 ## For the owner to decide (each would change the plan). Decided at Gate B
 
