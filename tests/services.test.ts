@@ -22,6 +22,7 @@ test('after a phone call, missed sounds are dropped and the next tap brings soun
   const audio = { state: 'running', currentTime: 0, sampleRate: 8000, destination: {}, resume: vi.fn(async () => {}), createOscillator: vi.fn(), createBuffer: vi.fn() }
   vi.stubGlobal('AudioContext', function () { return audio })
   sound.unlock()
+  expect(audio.resume).toHaveBeenCalled()
   audio.state = 'interrupted'
   sound.hit(); sound.cannon()
   expect(audio.createOscillator).not.toHaveBeenCalled()
@@ -29,6 +30,11 @@ test('after a phone call, missed sounds are dropped and the next tap brings soun
   audio.resume.mockClear()
   window.dispatchEvent(new Event('pointerup'))
   expect(audio.resume).toHaveBeenCalledOnce()
+  // Coming back asks at once, so the 3-second hold gives sound time to return before the next horn.
+  audio.resume.mockClear()
+  setHidden(true); expect(audio.resume).not.toHaveBeenCalled()
+  setHidden(false); expect(audio.resume).toHaveBeenCalledOnce()
+  window.dispatchEvent(new Event('focus')); expect(audio.resume).toHaveBeenCalledTimes(2)
 })
 test('moving restarts the 3-second hold', async () => {
   expect(await calibrationTime([still(2000), shake(200), still(3000)])).toBe(5200)

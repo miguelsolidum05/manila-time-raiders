@@ -61,11 +61,23 @@ test('leaving the app while the last shot is in the air still shows the hit, and
   await pass(4000)
   expect(leftovers()).toEqual([])
 })
+test('leaving the app while the last hit is on screen waits for the crew before the results', async () => {
+  const g = await startCannon()
+  for (let i = 0; i < 2; i++) { await g.hitCurrent(); await g.reload() }
+  await g.hitCurrent(); await pass(2300); await g.interrupt()
+  await pass(2000)
+  expect(text()).not.toContain('All barrels hit!')
+  await pass(1500)
+  expect(text()).toContain('All barrels hit!')
+  expect(leftovers()).toEqual([])
+})
 test('nobody can fire during the stay-still hold', async () => {
   const g = await startCannon()
   await pass(3200)
   await g.interrupt()
+  expect(g.fireButton()!.disabled).toBe(false)
   g.fireButton()!.dispatchEvent(new Event('pointerdown'))
+  await g.advance(0)
   expect(g.shots).toHaveLength(0)
 })
 test('after a shot, an interruption names the next player to aim', async () => {

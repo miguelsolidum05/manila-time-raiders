@@ -29,6 +29,7 @@ Minor findings and anything still open after a review. Blocker and important fin
 | Final | code-reviewer | important | The winning cannon hit was never seen; the results replaced it at once. | Fixed: stays 1.2 s |
 | Final | code-reviewer | important | After a phone call on iPhone, sound could stay off and later play all at once. | Fixed in code. Confirm with a real call at Gate C |
 | Final | code-reviewer | minor | Cleanup, screen lock and sound unlock had no tests; leaving the app during the last shot leaked listeners; "Go!" had no sound of its own; a full map still said a piece was won. | Fixed |
+| Final, re-check | code-reviewer | important | The first "Hinto!" horn after a phone call could be skipped. | Fixed: sound restarts when the crew returns. Confirm at Gate C |
 | Final | code-reviewer | minor | Holding still again after leaving Fort Cannon accepts a tilted phone, which can shift the aim by up to 10 degrees. | Open: watch at the playtest |
 
 ## For the owner to decide (each would change the plan). Decided at Gate B

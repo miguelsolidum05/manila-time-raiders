@@ -85,7 +85,9 @@ export const sound = {
     if (typeof AudioContext === 'undefined') return
     if (!audio) {
       audio = new AudioContext()
-      for (const tap of ['pointerup', 'click']) window.addEventListener(tap, wake) // iPhone lets only a tap bring sound back
+      for (const tap of ['pointerup', 'click']) window.addEventListener(tap, wake) // iPhone may let only a tap bring sound back
+      window.addEventListener('focus', wake)
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake() })
     }
     void audio.resume()
   },
