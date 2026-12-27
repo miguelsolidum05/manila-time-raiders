@@ -13,6 +13,8 @@ Minor findings and anything still open after a review. Blocker and important fin
 | 2 | phone-tester | minor | A past shot's angle label can overlap the cannon. | Open |
 | 2 | child-learning-safety | minor | "Real cannonballs lose distance to the air... mortars" is hard for a 9-year-old. It is the plan's exact wording. | Open: owner |
 | 2 | child-learning-safety | minor | The 15-second story moves on by itself and is not read aloud. | Open: owner |
+| 2 | child-learning-safety | minor | With 3 or more players, only Player 2 is told to stand apart before the first carry (both stories also say it). | Open |
+| 2 | game-designer | minor | On a very small phone the map's "Go again" needs a short scroll. | Open |
 
 ## For the owner to decide (each would change the plan)
 

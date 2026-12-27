@@ -27,7 +27,7 @@ export const copy = {
     skip: 'Skip',
     sneak: {
       title: 'Sneak Past the Guards',
-      text: "Magandang gabi, crew! It is night in Intramuros. Carry the oil lamp past the guards. Stand far apart. Walk, don't run. Freeze when a guard calls Hinto! Tara na!",
+      text: "Magandang gabi, crew! It is night in Intramuros. Carry the oil lamp past the guards. Stand far apart. Don't spill the oil! Walk, don't run. Freeze when a guard calls Hinto! Tara na!",
     },
     cannon: {
       title: 'Fort Cannon',

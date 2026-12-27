@@ -128,6 +128,7 @@ test('go again carries the cannon turn on', async () => {
 test('both stories say to stand apart and use few shots', async () => {
   await tapStart(); sendMotion(0); await flush()
   expect(text()).toContain("Walk, don't run.")
+  expect(text()).toContain("Don't spill the oil!")
   button('Skip').click(); await flush()
   expect(text()).toContain('as few shots as you can')
 })
