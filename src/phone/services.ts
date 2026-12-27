@@ -55,6 +55,24 @@ function tone(type: OscillatorType, from: number, to: number, startIn: number, s
   osc.stop(t + seconds)
 }
 
+/** A burst of hiss through a filter that closes from one pitch to another. */
+function noise(from: number, to: number, startIn: number, seconds: number, volume: number) {
+  if (!audio) return
+  const t = audio.currentTime + startIn
+  const samples = audio.createBuffer(1, Math.ceil(audio.sampleRate * seconds), audio.sampleRate)
+  const data = samples.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain()
+  source.buffer = samples
+  filter.type = 'lowpass'
+  filter.frequency.setValueAtTime(from, t)
+  filter.frequency.exponentialRampToValueAtTime(to, t + seconds)
+  gain.gain.setValueAtTime(volume, t)
+  gain.gain.exponentialRampToValueAtTime(0.001, t + seconds)
+  source.connect(filter).connect(gain).connect(audio.destination)
+  source.start(t)
+}
+
 export const sound = {
   /** Call inside a tap: phones stay silent until then. */
   unlock() {
@@ -69,6 +87,30 @@ export const sound = {
   },
   win() {
     [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, i * 0.12, 0.3))
+  },
+  /** A heavy thud: the guard's light is on you. */
+  freeze() {
+    tone('sine', 150, 48, 0, 0.35, 0.6)
+    noise(700, 200, 0, 0.09, 0.3)
+  },
+  cannon() {
+    noise(1800, 70, 0, 1.1, 0.8)
+    tone('sine', 120, 32, 0, 0.7, 0.7)
+  },
+  /** Wood breaks, then a bright bell. */
+  hit() {
+    noise(2600, 300, 0, 0.18, 0.5)
+    tone('triangle', 210, 95, 0, 0.2, 0.5)
+    ;[784, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.06 + i * 0.09, 0.45, 0.25))
+  },
+  lost() {
+    tone('triangle', 392, 370, 0, 0.35)
+    tone('triangle', 294, 180, 0.28, 0.7)
+  },
+  /** A pane of shell sliding into place. */
+  piece() {
+    noise(3000, 900, 0, 0.12, 0.2)
+    ;[659, 988, 1319].forEach((f, i) => tone('sine', f, f, 0.05 + i * 0.11, 0.7, 0.25))
   },
   splash() {
     tone('sine', 600, 90, 0, 0.35)

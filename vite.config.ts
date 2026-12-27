@@ -6,6 +6,7 @@ export default defineConfig({
     rollupOptions: { input: ['index.html', 'recorder.html'] },
   },
   test: {
+    css: true, // the style tests read the real file
     environment: 'jsdom',
     globals: true,
     include: ['tests/**/*.test.ts'],

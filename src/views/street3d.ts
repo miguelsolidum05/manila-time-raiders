@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { makeRng } from '../core/rng'
+import { calm } from '../ui/feel'
 import type { SneakView } from './types'
 import { createStage, materials, paint, NIGHT, type Stage } from './stage3d'
 
@@ -81,7 +82,7 @@ function buildStreet(stage: Stage): SneakView & { stage: Stage } {
         drops.splash()
         puddles(spills++)
       } else if (kind === 'handover') flare = 0.7
-      else if (kind === 'won') { flare = 1.6; win = 1; sparks.rise() }
+      else if (kind === 'won') { flare = calm() ? 0.5 : 1.6; win = calm() ? 0.4 : 1; sparks.rise() }
     },
     dispose: () => stage.dispose(),
   }

@@ -5,7 +5,7 @@ Minor findings and anything still open after a review. Blocker and important fin
 | Review | Reviewer | Severity | Finding | Status |
 | --- | --- | --- | --- | --- |
 | 1 | code-reviewer | minor | The same walk can cost a different number of jolts at 30 readings a second than at 60, because many real peaks sit close to the threshold. Which walks are marked at all did not change. | Open: compare oil on two phones at Gate B |
-| 2 | code-reviewer | minor | A lost lamp round makes no sound or vibration, so a crew looking up keeps walking. | Open |
+| 2 | code-reviewer | minor | A lost lamp round makes no sound or vibration, so a crew looking up keeps walking. | Fixed in Task 11 |
 | 2 | code-reviewer | minor | The large Fire button sits where hands hold a phone and fires on touch down. | Open: try at Gate B |
 | 2 | code-reviewer | minor | The test for firing with the pre-tap angle uses a steady tilt, so it would pass if that were broken (the angle buffer itself is tested). | Open |
 | 2 | code-reviewer | minor | The barrel is drawn 12 m each side but hits count to 20 m, so a "Hit!" can look like a miss. | Open |

@@ -1,6 +1,7 @@
 import { copy } from '../copy'
 import type { SessionRecord } from '../core/scores'
 import { mapPieces, shotsPerTarget } from '../core/session'
+import { sound } from '../phone/services'
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
   const node = document.createElement(tag)
@@ -37,7 +38,7 @@ export function crewScreen(root: HTMLElement): Promise<number> {
       b.addEventListener('click', () => resolve(n))
       row.append(b)
     }
-    show(root, el('h1', copy.title), el('p', copy.crew, 'big'), row)
+    show(root, el('h1', copy.title, 'title'), el('p', copy.crew, 'big'), row)
   })
 }
 
@@ -76,11 +77,36 @@ export function storyScreen(root: HTMLElement, mission: 'sneak' | 'cannon'): Pro
   })
 }
 
+// One simple drawing for each piece of the city: lamp, house, gate, cannon, boat, watch post.
+const PIECES = [
+  'M20 6h8v4h-8zM17 12h14l4 20H13zM12 34h24v6H12z',
+  'M4 20 24 6l20 14v3H4zM9 25h30v7H9zM12 34h24v8h-9v-6h-6v6h-9z',
+  'M6 8h6v4h6V8h12v4h6V8h6v34H32V30a8 8 0 0 0-16 0v12H6z',
+  'M6 24 36 12l4 9-30 13zM10 36a5 5 0 1 0 10 0 5 5 0 1 0-10 0M24 32a5 5 0 1 0 10 0 5 5 0 1 0-10 0',
+  'M23 6h2v24h-2zM27 8c10 6 12 13 12 20H27zM4 32h40l-7 9H11z',
+  'M24 4 38 16H10zM14 18h20v8H14zM11 28h26v14H11z',
+]
+
+function drawing(path: string) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 48 48')
+  svg.setAttribute('aria-hidden', 'true')
+  const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  shape.setAttribute('d', path)
+  svg.append(shape)
+  return svg
+}
+
 export function mapScreen(root: HTMLElement, history: SessionRecord[]): Promise<void> {
   return new Promise(resolve => {
     const map = el('div', '', 'map')
-    const restored = mapPieces(history)
-    for (let i = 0; i < 6; i++) map.append(el('div', '', i < restored ? 'piece restored' : 'piece'))
+    const restored = mapPieces(history), before = mapPieces(history.slice(0, -1))
+    PIECES.forEach((path, i) => {
+      const piece = el('div', '', `pane piece${i < restored ? ' restored' : ''}${i >= before && i < restored ? ' new' : ''}`)
+      if (i < restored) piece.append(drawing(path))
+      map.append(piece)
+    })
+    if (restored > before) sound.piece()
     // Levels start with different oil, so only games at the same level are compared.
     const game = history[history.length - 1]
     const sameLevel = history.filter(r => r.level === game.level)

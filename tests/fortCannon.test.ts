@@ -72,7 +72,7 @@ test('a miss says which way', async () => {
 test('a blocked shot says what it hit', async () => {
   const g = await startCannon({ level: 2, previous: previousHits([[346, 30], [260, 30], [220, 30]]) })
   await g.fire(30); await pass(2100)
-  expect(g.text()).toContain('Hit the wall')
+  expect(g.text()).toContain('Blocked by the wall')
 })
 test('a hint comes after 6 misses', async () => {
   forced.targets = [346, 280, 330]

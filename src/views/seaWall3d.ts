@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { heightAt, landingDistance, OBSTACLE_HEIGHT, type Obstacle, type Shot } from '../core/cannon'
 import { makeRng } from '../core/rng'
+import { calm } from '../ui/feel'
 import type { CannonView } from './types'
 import { createStage, materials, paint, type Stage } from './stage3d'
 
@@ -136,7 +137,7 @@ function buildSeaWall(stage: Stage, full: HTMLElement, band: HTMLElement): Canno
     },
     playShot: (shot: Shot) => new Promise<void>(done => {
       flying = { shot, ms: 0, done }
-      kick = flash = 1
+      kick = flash = calm() ? 0.3 : 1
       const a = (shot.angle * Math.PI) / 180
       smoke.puff(Math.cos(a) * 1.5 * GUN, Math.sin(a) * 1.5 * GUN)
     }),
@@ -253,7 +254,7 @@ function addSky(scene: THREE.Scene) {
   }, false, 512, 64)
   shore.wrapT = THREE.ClampToEdgeWrapping
   const land = mesh(scene, new THREE.PlaneGeometry(170, 7), new THREE.MeshBasicMaterial({ color: 0x080f24, alphaMap: shore, transparent: true, depthWrite: false, fog: false }))
-  land.position.set(20, 3.2, -200)
+  land.position.set(20, 2.5, -200)
   land.renderOrder = -1
   const rng = makeRng(77), lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
     color: new THREE.Color(1.6, 0.85, 0.3), alphaMap: softDot('soft', 1.4), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,

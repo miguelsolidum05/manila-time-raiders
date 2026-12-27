@@ -1,30 +1,98 @@
-:root { --night: #10182b; --lamp: #ffb547; --paper: #fff6e6; --stop: #b3261e; }
+/* Every screen outside the missions is a capiz window at night: wooden frame, shell panes, lamplight behind.
+   A lit pane always means something is ready, done or won. Six colors only. */
+:root { --night: #10182b; --wood: #a06a3c; --capiz: #ffe3ad; --lamp: #ffb547; --paper: #fff6e6; --stop: #b3261e; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
   background: var(--night); color: var(--paper); font: 20px/1.4 system-ui, sans-serif;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
 }
-#app { height: 100dvh; }
+#app { height: 100dvh; position: relative; }
+[hidden] { display: none !important; }
+
 .screen {
   height: 100%; overflow-y: auto; display: flex; flex-direction: column; justify-content: center;
   justify-content: safe center; /* a screen taller than the phone starts at its top */
-  gap: 16px; padding: 24px; text-align: center;
+  gap: 16px; text-align: center; background: var(--night);
+  padding: calc(56px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
 }
-h1 { font-size: 32px; line-height: 1.2; margin: 0; }
-p { margin: 0; }
-button {
-  min-height: 64px; padding: 8px 20px; border: 0; border-radius: 14px; font: 700 24px system-ui, sans-serif;
-  background: var(--lamp); color: var(--night); touch-action: manipulation;
+/* The row of small panes above the main window, as in an old Manila house */
+.screen::before {
+  content: ''; position: absolute; z-index: 1; top: 0; left: 0; right: 0; height: calc(36px + env(safe-area-inset-top)); pointer-events: none;
+  background:
+    linear-gradient(var(--wood), var(--wood)) bottom / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, var(--wood) 0 4px, transparent 4px 36px),
+    linear-gradient(var(--lamp), var(--capiz));
 }
-button:disabled { background: #38425f; color: #cdd5ea; }
+.over { position: absolute; inset: 0; z-index: 1; }
 
+h1 { font-size: 32px; line-height: 1.15; margin: 0; }
+.screen h1 { font-family: Rockwell, 'Roboto Slab', 'Noto Serif', Georgia, serif; font-weight: 700; color: var(--capiz); text-wrap: balance; }
+.screen.over h1 { font-family: inherit; color: var(--paper); } /* read at arm's length */
+.screen .title { font-size: clamp(44px, 14vw, 60px); line-height: 1; }
+p { margin: 0; text-wrap: pretty; }
 .big { font-size: 32px; line-height: 1.25; font-weight: 700; }
 .huge { font-size: 64px; font-weight: 800; }
-progress { width: 100%; height: 24px; accent-color: var(--lamp); }
+.screen .big { font-size: 26px; }
+.story { font-size: 24px; text-align: left; }
+
+button {
+  min-height: 64px; padding: 8px 20px; border: 0; border-bottom: 5px solid var(--wood); border-radius: 6px; font: 700 24px system-ui, sans-serif;
+  background: var(--lamp); color: var(--night); touch-action: manipulation;
+}
+button:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; margin-bottom: 3px; }
+button:focus-visible, input:focus-visible { outline: 4px solid var(--paper); outline-offset: 3px; }
+button:disabled { background: var(--night); color: var(--paper); border: 2px dashed var(--wood); }
+
+/* Panes */
+.pane, .crew button { position: relative; border: 4px solid var(--wood); border-radius: 3px; background: var(--night); }
+.crew { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border: 6px solid var(--wood); border-radius: 6px; background: var(--wood); }
+.crew button {
+  height: clamp(80px, 22vh, 150px); padding: 0; margin: 0; font-size: 36px; border-width: 2px; color: var(--night);
+  background: radial-gradient(circle at 50% 60%, var(--capiz), var(--lamp) 130%);
+}
+.crew button:active { background: var(--paper); }
+
+.check {
+  display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 6px 14px; text-align: left; font-size: 22px; line-height: 1.2;
+  border: 4px solid var(--wood); border-radius: 3px;
+}
+.check + .check { margin-top: -20px; } /* neighbours share one wooden bar */
+.check:has(input:checked) { background: linear-gradient(100deg, var(--capiz), var(--lamp)); color: var(--night); font-weight: 600; }
+.check input { flex: none; width: 34px; height: 34px; margin: 0; accent-color: var(--night); }
+
+progress { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; border: 4px solid var(--wood); border-radius: 3px; background: var(--night); overflow: hidden; }
+progress::-webkit-progress-bar { background: var(--night); }
+progress::-webkit-progress-value { background: linear-gradient(var(--capiz), var(--lamp)); }
+progress::-moz-progress-bar { background: var(--lamp); }
+
 .stats { display: flex; justify-content: space-around; gap: 16px; }
 .stats > div { flex: 1; }
+.jar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; line-height: 1.2; }
+.jar .pane { order: 1; width: min(100%, 120px); height: clamp(64px, 18vh, 140px); background: linear-gradient(to top, var(--lamp) var(--oil), transparent 0); }
+.jar .huge { order: 2; line-height: 1; }
+.scores { font-size: 24px; font-weight: 600; }
+.scores p { padding: 8px 0; border-bottom: 2px solid var(--wood); }
 
+.map { display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 42vh); min-width: 210px; margin: 0 auto; border: 6px solid var(--wood); border-radius: 6px; }
+.piece { aspect-ratio: 1; display: grid; place-items: center; }
+.piece.restored { background: radial-gradient(circle at 50% 60%, var(--capiz), var(--lamp) 130%); }
+.piece svg { width: 74%; fill: var(--night); }
+.piece.new { animation: slide-in .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes slide-in { from { transform: translateX(60%) scale(1.15); opacity: 0; } 40% { opacity: 1; } }
+
+table { border-collapse: collapse; font-size: 14px; }
+th, td { border: 1px solid var(--wood); padding: 4px; }
+
+@media (max-height: 620px) {
+  .screen { gap: 10px; padding-top: 40px; padding-bottom: 14px; }
+  .screen::before { height: 26px; }
+  .check { min-height: 52px; font-size: 20px; }
+  .check + .check { margin-top: -14px; }
+  .screen .title { font-size: 44px; }
+}
+
+/* In play: words over the scene */
 .stage { position: relative; height: 100%; touch-action: none; }
 .view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .hud {
@@ -43,19 +111,7 @@ progress { width: 100%; height: 24px; accent-color: var(--lamp); }
   content: ''; position: absolute; left: 0; bottom: 0; height: 10px; width: 0; background: var(--night);
 }
 .hold.holding::after { width: 100%; transition: width var(--hold-ms) linear; }
-.over { position: absolute; inset: 0; background: var(--night); z-index: 1; }
-#app { position: relative; }
 .fire { min-height: 30vh; font-size: 48px; }
-.crew { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.crew button { padding: 0; font-size: 32px; }
-.check { display: flex; align-items: center; gap: 12px; min-height: 64px; text-align: left; font-size: 22px; }
-.check input { flex: none; width: 36px; height: 36px; accent-color: var(--lamp); }
-.story { font-size: 24px; }
-.map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.piece { aspect-ratio: 1; border: 2px dashed #4a5a80; border-radius: 8px; }
-.piece.restored { border-style: solid; border-color: var(--lamp); background: #7a5a2a; }
-table { border-collapse: collapse; font-size: 14px; }
-th, td { border: 1px solid #4a5a80; padding: 4px; }
 
 /* Cannon: words above and below, the scene in between */
 .cannon .hud { gap: 4px; }
@@ -79,4 +135,22 @@ th, td { border: 1px solid #4a5a80; padding: 4px; }
 .stage[data-view='3d']:is([data-guard='warning'], [data-guard='freeze']) .hud { background: linear-gradient(transparent 60%, var(--panel) 69%); box-shadow: inset 0 0 0 14px var(--panel); }
 .stage[data-view='3d']:is([data-guard='warning'], [data-guard='freeze']) .call { font-size: min(30vw, 130px, 19vh); padding-bottom: 6px; }
 .stage[data-view='3d']:is([data-guard='warning'], [data-guard='freeze']) .bottom { display: none; }
-[hidden] { display: none; }
+
+/* The five moments. Each starts in the same step as its sound. The picture moves; the words stay readable. */
+.stage { overflow: hidden; background: var(--night); }
+.stage[data-feel='spill'] .view { animation: slosh .45s ease-out; }
+.stage[data-feel='shot'] .view { animation: recoil .5s cubic-bezier(.1, .8, .3, 1); }
+.stage[data-feel='hit'] .view { animation: thump .35s ease-out; }
+.stage[data-feel='hit'] .call .big, .stage[data-feel='spill'] .call { animation: pop .3s cubic-bezier(.2, 1.6, .4, 1); }
+.stage[data-guard='warning'] .call { animation: slam .22s cubic-bezier(.2, 1.3, .4, 1); }
+.stage[data-feel='freeze'][data-guard='freeze'] .call { animation: stamp .22s cubic-bezier(.2, 1.3, .4, 1); }
+@keyframes slosh { 0% { transform: scale(1.04) translate(-10px, 3px) rotate(-.8deg); } 25% { transform: scale(1.04) translate(9px, -3px) rotate(.7deg); } 50% { transform: scale(1.03) translate(-6px, 2px) rotate(-.4deg); } 75% { transform: scale(1.02) translate(3px, 0); } }
+@keyframes recoil { 0% { transform: scale(1.06) translate(-14px, 9px); } 30% { transform: scale(1.04) translate(8px, -5px); } 60% { transform: scale(1.02) translate(-3px, 2px); } }
+@keyframes thump { 0% { transform: scale(1.07); } }
+@keyframes pop { 0% { transform: scale(1.35); } }
+@keyframes slam { 0% { transform: scale(1.5); opacity: 0; } }
+@keyframes stamp { 0% { transform: scale(1.12); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .stage .view, .stage .call, .stage .call .big, .piece.new { animation: none !important; }
+}

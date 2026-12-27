@@ -86,7 +86,7 @@ export const copy = {
     shots: (m: number, n: number) => `${m} m: ${n} ${n === 1 ? 'shot' : 'shots'}`,
     short: (m: number) => `${m} m short`,
     long: (m: number) => `${m} m long`,
-    blocked: { wall: 'Hit the wall', arch: 'Hit the arch' },
+    blocked: { wall: 'Blocked by the wall', arch: 'Blocked by the arch' },
     reload: (from: number, to: number) => `Reload! Player ${from}: walk to Player ${to}.`,
     bringBack: (player: number) => `Player ${player}, wait 4 big steps away. Bring it back, then press and hold this.`,
     atCannon: 'At the cannon',

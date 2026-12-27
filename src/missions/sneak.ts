@@ -5,6 +5,7 @@ import { watchMotion } from '../phone/motion'
 import { keepAwake, onInterrupt, sound } from '../phone/services'
 import { holdButton } from '../ui/holdButton'
 import { holdStill } from '../ui/holdStill'
+import { feel } from '../ui/feel'
 import { el } from '../ui/screens'
 import { createSimpleSneakView } from '../views/simple2d'
 import type { SneakView } from '../views/types'
@@ -98,7 +99,10 @@ function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Round> {
           sound.horn()
           sound.say(words.stop, 'fil')
           navigator.vibrate?.(200)
-        } else if (s.guard === 'quiet' && guard === 'freeze') {
+        } else if (s.guard === 'freeze') {
+          sound.freeze()
+          feel(stage, 'freeze')
+        } else if (guard === 'freeze') {
           say(words.go)
           sound.say(words.go, 'en')
         }
@@ -125,6 +129,7 @@ function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Round> {
     function react(kind: 'jolt' | 'caught', message: string) {
       view.effect(kind)
       sound.splash()
+      feel(stage, 'spill')
       navigator.vibrate?.(150)
       say(message)
     }
@@ -168,8 +173,13 @@ function playRound(root: HTMLElement, o: Options, plan: Plan): Promise<Round> {
       stopInterrupt()
       const result: Round = { plan, oilLeft: Math.ceil(s.oil), jolts: s.jolts, won: s.status === 'won' }
       view.effect(result.won ? 'won' : 'lost')
-      if (result.won) sound.win()
       stage.dataset.guard = 'quiet'
+      if (result.won) sound.win()
+      else {
+        sound.lost()
+        navigator.vibrate?.(400)
+        feel(stage, 'lost')
+      }
       who.textContent = ''
       call.textContent = endText(result)
       bottom.replaceChildren()
@@ -218,8 +228,9 @@ function showResult(root: HTMLElement, rounds: Round[]): Promise<void> {
   const won = final.won
   const columns = el('div', '', 'stats')
   for (const r of rounds) {
-    const column = el('div')
-    column.append(el('p', r.plan === 'none' ? (rounds.length > 1 ? words.firstTry : words.result) : words.plans[r.plan]), el('p', String(r.oilLeft), 'huge'))
+    const column = el('div', '', 'jar')
+    column.style.setProperty('--oil', `${r.oilLeft}%`) // two jars side by side show which plan kept more
+    column.append(el('div', '', 'pane'), el('p', r.plan === 'none' ? (rounds.length > 1 ? words.firstTry : words.result) : words.plans[r.plan]), el('p', String(r.oilLeft), 'huge'))
     columns.append(column)
   }
   const content = [el('h1', endText(final)), columns]

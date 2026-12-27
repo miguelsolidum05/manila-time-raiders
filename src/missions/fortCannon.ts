@@ -5,6 +5,7 @@ import { createAngleBuffer, watchMotion } from '../phone/motion'
 import { keepAwake, onInterrupt, sound } from '../phone/services'
 import { holdButton } from '../ui/holdButton'
 import { holdStill } from '../ui/holdStill'
+import { feel } from '../ui/feel'
 import { el } from '../ui/screens'
 import { createSimpleCannonView } from '../views/simple2d'
 import type { CannonView } from '../views/types'
@@ -141,7 +142,8 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
       firedAngle = shot.angle
       shots++
       attempts++
-      sound.horn()
+      sound.cannon()
+      feel(stage, 'shot')
       navigator.vibrate?.(200)
 
       const report = () => {
@@ -151,8 +153,11 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
           : s.missBy > 0 ? words.long(s.missBy) : words.short(-s.missBy)
         message.textContent = outcome
         previousShot = showAngle ? words.last(s.angle, outcome) : words.lastHidden(outcome)
-        if (s.hit) sound.win()
-        else sound.splash()
+        if (s.hit) {
+          sound.hit()
+          navigator.vibrate?.([60, 40, 120])
+          feel(stage, 'hit')
+        } else sound.splash()
       }
       if (!shot.hit && attempts >= MISSES_BEFORE_HINT) {
         hint.textContent = target.obstacle ? words.hints[target.obstacle.kind]
@@ -185,7 +190,7 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
 function showResult(root: HTMLElement, result: CannonResult): Promise<void> {
   return new Promise(resolve => {
     const screen = el('section', '', 'screen')
-    const list = el('div')
+    const list = el('div', '', 'scores')
     list.append(...result.targets.map(t => el('p', words.shots(t.distance, t.shots))))
     const next = el('button', words.next)
     next.addEventListener('click', () => resolve())
