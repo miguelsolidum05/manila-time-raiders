@@ -123,8 +123,8 @@ th, td { border: 1px solid var(--wood); padding: 4px; }
 .cannon .call .big { font-size: 32px; }
 .small { font-size: 22px; line-height: 1.25; font-weight: 600; }
 .cannon .bottom { flex: none; gap: 4px; }
-.cannon .bottom .big { font-size: clamp(24px, 4.5vh, 32px); }
-.cannon .bottom p:not(.big) { font-size: 18px; }
+.cannon .bottom .big { font-size: 32px; line-height: 1.15; }
+.cannon .bottom p:not(.big) { font-size: 22px; line-height: 1.2; }
 .cannon .fire { min-height: clamp(96px, 20vh, 200px); margin: 0 24px; }
 
 /* The 3D street stays visible: during a guard call the lights go out and a lantern sweeps it.

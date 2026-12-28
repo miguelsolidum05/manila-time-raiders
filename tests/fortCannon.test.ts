@@ -1,4 +1,4 @@
-import { setHidden } from './helpers/phone'
+import { sendTilt, setHidden } from './helpers/phone'
 import { previousHits, startCannon } from './helpers/cannon'
 import { runFortCannon } from '../src/missions/fortCannon'
 import { button, pass, root, text } from './helpers/sneak'
@@ -29,6 +29,20 @@ test('it fires at the angle held before the tap', async () => {
   const g = await startCannon()
   await g.fire(33)
   expect(g.shots[0].angle).toBe(33)
+})
+test('the jolt of the tap itself does not change the shot', async () => {
+  const g = await startCannon()
+  await pass(3100); await g.tilt(33)
+  await g.advance(100); sendTilt(80) // the phone jumps just as the thumb lands
+  g.fireButton()!.dispatchEvent(new Event('pointerdown')); await g.advance(0)
+  expect(g.shots[0].angle).toBe(33)
+})
+test('coming back with the phone tilted does not shift the aim', async () => {
+  const g = await startCannon()
+  await g.interrupt()
+  await g.tilt(10, 3200)
+  await g.tilt(10)
+  expect(g.angleShown()).toBe('10°')
 })
 test('the gunner changes after every shot', async () => {
   const g = await startCannon({ players: 3 })

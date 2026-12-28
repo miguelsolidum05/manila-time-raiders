@@ -1,35 +1,24 @@
-# Gate C: is it ready for the playtest?
+# Gate C: one 10-minute play
 
 Link: https://miguelsolidum05.github.io/manila-time-raiders/
 
-Use Safari on iPhone and Chrome on Android (not a chat app's browser). Turn silent mode off and the volume up. Clear a 5 meter indoor path. You need 2 people, or play both parts yourself.
+Use Safari on iPhone or Chrome on Android. Silent mode off, volume up, a clear 5 meter path, 2 people. Best with someone who has never seen the game: hand it over and do not help.
 
-If the phone played an older version, close the tab and open the link again. The new version has a lit window pattern on the menus.
+1. Play one full game, then tap Go again and keep playing until 10 minutes are up.
+2. In the second game, lock the phone during a lamp walk, come back and hold still. (A real call is even better on iPhone.)
 
-## Test 1: a full game on both phones
-Play one full game on an iPhone and one on an Android phone, up to the map. Then tap Go again and play until you hear "Hinto!".
-- Pass: it stays smooth, with no freeze and no dead end.
-- Tell me which picture you see on each phone: a lit 3D street and sea, or flat simple shapes. The game changes to simple shapes by itself when a phone is too slow. Both are playable.
+It passes if all of these are true:
+- The new player knew what to do within 30 seconds in each mission.
+- It stayed smooth, and the phone never got uncomfortable to hold.
+- After the lock, oil and time were unchanged and you heard the next "Hinto!" horn.
 
-## Test 2: heat
-Keep playing for 10 minutes. Pass: the phone is warm at most, not uncomfortable to hold.
+If you have a second phone (one iPhone, one Android), play one game on it too.
 
-## Test 3: a phone call (iPhone matters most)
-In a second game (level 2), take a call during the lamp walk, then come back and hold still.
-- Pass: the oil and time are the same, and you hear the horn at the next "Hinto!".
-- If it is silent, tell me. Then tap the screen once and say whether sound returns.
+## Still needs a person
+A fluent Filipino speaker and someone who knows old Manila should check, once, before kids play:
+- "Hinto!", "Magandang gabi, crew!", "Tara na!", "Galingan ninyo!" (or "Galingan niyo!"?)
+- "Real cannonballs lose distance to the air, and steep shots were a job for mortars."
+- The small watch post by the cannon, and the guard's hat, sash and lantern.
 
-## Test 4: a new player
-Give the phone to someone who has never seen it, and do not help. Pass: they know what to do in each mission within 30 seconds.
-
-## Test 5: a person checks the words
-Ask a fluent Filipino speaker, and someone who knows old Manila:
-- "Hinto!", "Magandang gabi, crew!", "Tara na!", "Galingan ninyo!": right, and natural for kids aged 9 to 13? Would "Galingan niyo!" sound better?
-- "Real cannonballs lose distance to the air, and steep shots were a job for mortars.": right?
-- Does the small watch post beside the cannon look like an old sentry box (garita)? Do the guard's hat, sash and lantern fit?
-
-## Before the playtest
-Add `#playtest` to the end of the link and tap Clear all, so each new group starts at level 1.
-
-## Reply with
-Tests 1 to 5 pass or fail, the two phone models, and which picture each phone showed.
+## Before each new group
+Add `#playtest` to the end of the link and tap Clear all, so they start at level 1.

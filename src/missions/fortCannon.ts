@@ -62,6 +62,7 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
 
   let buffer = createAngleBuffer(0)
   let calibrating = false
+  let zero: number | undefined
   let hold = Promise.resolve() // the current "stay still"
   let shots = o.shotsBefore ?? 0 // across all targets: the gunner changes after every shot
   const nextGunner = () => (shots % o.players) + 1
@@ -71,8 +72,9 @@ export async function runFortCannon(root: HTMLElement, o: Options): Promise<Cann
   async function calibrateGrip() {
     calibrating = true
     stopMotion()
-    const { offsetDeg } = await holdStill(root, words.holdStill(nextGunner()))
-    buffer = createAngleBuffer(offsetDeg)
+    const held = await holdStill(root, words.holdStill(nextGunner()))
+    zero ??= held.offsetDeg // set once: after an interruption the phone may still be tilted to aim
+    buffer = createAngleBuffer(zero)
     stopMotion = watchMotion(() => {}, (t, deg) => buffer.push(t, deg))
     calibrating = false
   }

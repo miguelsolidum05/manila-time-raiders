@@ -89,7 +89,7 @@ export const copy = {
     long: (m: number) => `${m} m long`,
     blocked: { wall: 'Blocked by the wall', arch: 'Blocked by the arch' },
     reload: (from: number, to: number) => `Reload! Player ${from}: walk to Player ${to}.`,
-    bringBack: (player: number) => `Player ${player}, wait 4 big steps away. Bring it back, then press and hold this.`,
+    bringBack: (player: number) => `Player ${player}: wait 4 big steps away. Bring it back and hold this.`,
     atCannon: 'At the cannon',
     hints: {
       level1: 'Too short? Try closer to 45°. Too long? Move away from it.',

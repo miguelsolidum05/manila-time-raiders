@@ -82,6 +82,7 @@ const SHOT_MS = 2000
 const VIEW_WIDTH_M = 430 // the farthest shot lands at 400
 const KEPT_SHOTS = 8
 const VIEW_HEIGHT_M = 240 // the arch is the tallest thing
+const HIT_M = 20 // drawn as wide as the hit zone, so a hit never looks like a miss
 
 /** A side view: sea wall on the left, floating barrel at the target, past shot paths kept faded. */
 export function createSimpleCannonView(root: HTMLElement): CannonView {
@@ -118,6 +119,7 @@ export function createSimpleCannonView(root: HTMLElement): CannonView {
       g.fillStyle = '#1d3357'
       g.fillRect(0, sea, w, h - sea)
 
+      const placed: { x: number; y: number }[] = []
       const path = (shot: Shot, portion: number, alpha: number) => {
         const end = (shot.blocked ? shot.landed : landingDistance(shot.angle)) * portion
         g.beginPath()
@@ -131,19 +133,27 @@ export function createSimpleCannonView(root: HTMLElement): CannonView {
         g.lineWidth = 3
         g.stroke()
         if (labels && portion === 1) {
-          const mid = landingDistance(shot.angle) / 2
-          const x = shot.blocked ? Math.min(mid, shot.landed) : mid
-          g.fillStyle = `rgba(255, 246, 230, ${alpha + 0.2})`
-          g.font = '700 16px system-ui'
-          g.fillText(`${shot.angle}°`, X(x), Y(Math.max(0, heightAt(shot.angle, x))) - 6)
+          // On the path, clear of the cannon, the wall and any newer label. Failing that, in a short list above the cannon.
+          const spots = (shot.blocked ? [0.55, 0.7, 0.4] : [0.5, 0.35, 0.65, 0.25, 0.78]).map(along => {
+            const m = end * along
+            return { x: X(m), y: Y(Math.max(0, heightAt(shot.angle, m))) - 6 }
+          }).filter(p => (p.x > X(0) + 40 || p.y < sea - 40) && !(obstacle && Math.abs(p.x + 15 - X(target / 2)) < 34))
+          spots.push(...[0, 1, 2, 3].map(row => ({ x: X(0), y: sea - 48 - row * 18 })))
+          const spot = spots.find(p => !placed.some(q => Math.abs(q.x - p.x) < 36 && Math.abs(q.y - p.y) < 18))
+          if (spot) {
+            placed.push(spot)
+            g.fillStyle = `rgba(255, 246, 230, ${alpha + 0.2})`
+            g.font = '700 16px system-ui'
+            g.fillText(`${shot.angle}°`, spot.x, spot.y)
+          }
         }
       }
-      past.forEach((shot, i) => path(shot, 1, 0.15 + (0.35 * (i + 1)) / past.length))
+      for (let i = past.length - 1; i >= 0; i--) path(past[i], 1, 0.15 + (0.35 * (i + 1)) / past.length) // newest first, so its label wins
 
       // floating barrel with its lantern
       if (target) {
         g.fillStyle = '#7a4a1e'
-        g.fillRect(X(target - 12), sea - 8, 24 * scale, 16)
+        g.fillRect(X(target - HIT_M), sea - 8, 2 * HIT_M * scale, 16)
         g.fillStyle = '#ffd27a'
         g.beginPath()
         g.arc(X(target), sea - 18, 7, 0, Math.PI * 2)
